@@ -160,11 +160,11 @@ Boards running these images update with `apt` from a signed deb feed. It is a de
 
 | Piece | Where | What it does |
 |---|---|---|
-| `edgefirst-apt-config` | `meta-edgefirst` | Machine-specific package versioned `EDGEFIRST_VERSION`. Installs the signing key, one `sources.list.d` line per package architecture with `signed-by`, the pin, `/etc/edgefirst/feed.conf` and `edgefirst-release-upgrade`. Never use `PACKAGE_FEED_URIS`: oe-core writes `[trusted=yes]`, which turns signature checking off |
+| `edgefirst-apt-config` | `meta-edgefirst` | Machine-specific package versioned `EDGEFIRST_VERSION`. Installs the signing key, one `sources.list.d` line per package architecture with `signed-by`, all under the machine's own feed directory `<release>/<bsp>/<machine>/`, the pin, `/etc/edgefirst/feed.conf` and `edgefirst-release-upgrade`. Never use `PACKAGE_FEED_URIS`: oe-core writes `[trusted=yes]`, which turns signature checking off |
 | `edgefirst-release` | `meta-edgefirst` | Constant-name package versioned `EDGEFIRST_VERSION` that depends on the exact kernel image, device tree, module and `os-release` packages of the build, resolved from package data at `do_package` |
 | kernel boot scripts | `linux-imx_%.bbappend`, `files/kernel-*.sh` | Replace the stock `kernel-image-image` postinst and prerm and add one for `kernel-devicetree`. They find the partition labelled `boot` (mounting it briefly if the system has not), copy the image and device trees there atomically, keep `Image.prev`, and never touch the active image when an older kernel is removed |
 | `edgefirst-apt-image` class | `meta-edgefirst`, inherited from `layer.conf` | Marks the image's `kernel-*` packages as automatically installed in `extended_states`, so `apt autoremove` retires an old kernel once `edgefirst-release` has moved on |
-| `publish-apt-feed.sh` | `.github/scripts` | Stages, indexes and signs the feed with the key in `~/edgefirst-ca/nxp`; `--upload` publishes; `--announce` adds the release to `meta-release` |
+| `publish-apt-feed.sh` | `.github/scripts` | Stages, indexes and signs the feed with the key in `~/edgefirst-ca/nxp`; `--upload` publishes; `--legacy-bridge` also publishes the machine's own directory at the pre-per-machine path; `--announce` adds the release to `meta-release` |
 
 ### Constraints that are not obvious
 
@@ -183,7 +183,7 @@ Boards running these images update with `apt` from a signed deb feed. It is a de
 
 ### Releasing
 
-Build `imx-image-full` for each machine with `EDGEFIRST_VERSION` set to the release (`YYYY.MM.PATCH`, no suffix), publish images with `repo-deploy.sh`, then publish each machine's feed with `publish-apt-feed.sh --upload`. When every machine of a new quarterly release is published, run `publish-apt-feed.sh --announce --upload --upgrade-from <old release>/<old bsp> <build dir>` for each BSP so that boards can find it. A PATCH update is the same build and publish with a higher `PATCH`; do not announce it. Check a published feed from a board with `apt update` and `apt list --upgradable`, and with a different key to confirm it is refused.
+Build `imx-image-full` for each machine with `EDGEFIRST_VERSION` set to the release (`YYYY.MM.PATCH`, no suffix), publish images with `repo-deploy.sh`, then publish each machine's feed with `publish-apt-feed.sh --upload`. Feeds are per machine (`<release>/<bsp>/<machine>/<arch>/`): same-named packages in a shared architecture directory such as `armv8-2a-mx95` differ between machines of one SoC, so never publish two machines into one directory. When every machine of a new quarterly release is published, run `publish-apt-feed.sh --announce --upload --upgrade-from <old release>/<old bsp> <build dir>` for each BSP so that boards can find it. A PATCH update is the same build and publish with a higher `PATCH`; do not announce it. Check a published feed from a board with `apt update` and `apt list --upgradable`, and with a different key to confirm it is refused.
 
 ## Cross-Compilation SDK
 

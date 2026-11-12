@@ -1,15 +1,19 @@
 #!/bin/bash
 # Stage, index, sign and optionally publish the apt feed for one release and BSP.
 #
-#   publish-apt-feed.sh [--upload] BUILD_DIR
+#   publish-apt-feed.sh [--upload] [--legacy-bridge] BUILD_DIR
 #   publish-apt-feed.sh --announce [--upload] [--upgrade-from RELEASE/BSP]... BUILD_DIR
 #
 # BUILD_DIR is a build directory that has built edgefirst-apt-config. The
-# release, BSP name and architecture directories come from the sources list
+# release, BSP, machine and architecture directories come from the sources list
 # inside that package, so the feed has exactly the layout the images were built
 # to read:
 #
-#   nxp/<YYYY.MM>/<bsp>/<arch>/Packages{,.gz}  Release  InRelease  Release.gpg  *.deb
+#   nxp/<YYYY.MM>/<bsp>/<machine>/<arch>/Packages{,.gz}  Release  InRelease  Release.gpg  *.deb
+#
+# Every machine has its own feed. Machines of one SoC family build packages of
+# the same name and version for the same architecture directory (armv8-2a-mx95,
+# for one) with different contents, so no directory is shared between machines.
 #
 # Without --upload the signed feed is only staged under BUILD_DIR/apt-feed. A
 # feed is the rolling channel of a quarterly release: publishing replaces the
@@ -24,16 +28,24 @@
 # feed for it is published. Each --upgrade-from names a release and BSP, as
 # 2026.10/imx-6.18.37-2.1.0, that boards may be moved to this one from.
 #
+# --legacy-bridge also publishes the machine's own package directory at the path
+# earlier images read it from, nxp/<YYYY.MM>/<bsp>/<machine arch>/. Those images
+# list the feed without a machine directory; the bridge lets them install the
+# edgefirst-apt-config that moves them to the layout above. The other
+# architecture directories at the old path are not touched.
+#
 # Signing uses the key in ~/edgefirst-ca/nxp; see the README there.
 set -euo pipefail
 
 UPLOAD=0
+BRIDGE=0
 ANNOUNCE=0
 UPGRADE_FROM=()
 while [ $# -gt 1 ]; do
     case "$1" in
         --upload) UPLOAD=1 ;;
         --announce) ANNOUNCE=1 ;;
+        --legacy-bridge) BRIDGE=1 ;;
         --upgrade-from) shift; UPGRADE_FROM+=("${1:?--upgrade-from needs RELEASE/BSP}") ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
@@ -53,11 +65,20 @@ CONFIG_DEB="$(ls -t "$DEB_DIR"/*/edgefirst-apt-config_*.deb 2>/dev/null | head -
 [ -n "$CONFIG_DEB" ] || { echo "edgefirst-apt-config has not been built in $BUILD_DIR" >&2; exit 1; }
 
 SOURCES="$(dpkg-deb --fsys-tarfile "$CONFIG_DEB" | tar -xO ./etc/apt/sources.list.d/edgefirst.list)"
-# deb [signed-by=...] https://repo.edgefirst.ai/nxp/<release>/<bsp>/<arch> ./
+# deb [signed-by=...] https://repo.edgefirst.ai/nxp/<release>/<bsp>/<machine>/<arch> ./
 mapfile -t TARGETS < <(awk '{print $3}' <<<"$SOURCES" | sed 's#^.*/nxp/##')
 [ "${#TARGETS[@]}" -gt 0 ] || { echo "no feed entries in $CONFIG_DEB" >&2; exit 1; }
 RELEASE="${TARGETS[0]%%/*}"
 BSP="${TARGETS[0]#*/}"; BSP="${BSP%%/*}"
+MACHINE="${TARGETS[0]#*/*/}"; MACHINE="${MACHINE%%/*}"
+FEED_ROOT="$RELEASE/$BSP/$MACHINE"
+for target in "${TARGETS[@]}"; do
+    arch="${target#"$FEED_ROOT"/}"
+    case "$target" in "$FEED_ROOT"/*) ;; *) arch="" ;; esac
+    case "$arch" in
+        ""|*/*) echo "feed entry $target is not an architecture directory of $FEED_ROOT; rebuild edgefirst-apt-config" >&2; exit 1 ;;
+    esac
+done
 RELEASE_DEB="$(ls -t "$DEB_DIR"/*/edgefirst-release_*.deb 2>/dev/null | head -n1 || true)"
 [ -n "$RELEASE_DEB" ] || { echo "edgefirst-release has not been built in $BUILD_DIR" >&2; exit 1; }
 VERSION="$(dpkg-deb -f "$RELEASE_DEB" Version | sed 's/-r[0-9][^-]*$//')"
@@ -101,7 +122,7 @@ fi
 
 rm -rf "$STAGE/$RELEASE"
 
-echo "==> EdgeFirst Yocto $VERSION, $BSP: ${#TARGETS[@]} architecture directories"
+echo "==> EdgeFirst Yocto $VERSION, $BSP, $MACHINE: ${#TARGETS[@]} architecture directories"
 for target in "${TARGETS[@]}"; do
     arch="${target##*/}"
     out="$STAGE/$target"
@@ -152,5 +173,15 @@ for target in "${TARGETS[@]}"; do
     aws s3 sync "$STAGE/$target/" "$BUCKET/$target/" --exclude '*' --include 'Packages*' --include Release \
         --include InRelease --include Release.gpg --cache-control "public, max-age=60" --only-show-errors
 done
-aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/nxp/$RELEASE/$BSP/*" >/dev/null
-echo "==> published to https://repo.edgefirst.ai/nxp/$RELEASE/$BSP/"
+PATHS=("/nxp/$FEED_ROOT/*")
+if [ "$BRIDGE" -eq 1 ]; then
+    LEGACY="${MACHINE//-/_}"
+    [ -d "$STAGE/$FEED_ROOT/$LEGACY" ] || { echo "no $LEGACY directory in the feed to bridge" >&2; exit 1; }
+    aws s3 sync "$STAGE/$FEED_ROOT/$LEGACY/" "$BUCKET/$RELEASE/$BSP/$LEGACY/" --delete --exclude 'Packages*' --exclude Release \
+        --exclude InRelease --exclude Release.gpg --cache-control "public, max-age=300" --only-show-errors
+    aws s3 sync "$STAGE/$FEED_ROOT/$LEGACY/" "$BUCKET/$RELEASE/$BSP/$LEGACY/" --exclude '*' --include 'Packages*' --include Release \
+        --include InRelease --include Release.gpg --cache-control "public, max-age=60" --only-show-errors
+    PATHS+=("/nxp/$RELEASE/$BSP/$LEGACY/*")
+fi
+aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "${PATHS[@]}" >/dev/null
+echo "==> published to https://repo.edgefirst.ai/nxp/$FEED_ROOT/"

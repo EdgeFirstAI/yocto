@@ -57,7 +57,10 @@ ARCHS="$(dpkg-query -W -f '${PackageArch}\n' 2>/dev/null | sort -u | grep -v '^$
 
 echo "Machine package architecture: $MACHINE_ARCH"
 echo "Feed directories: all $ARCHS"
-echo "Feed: $FEED_URI/$RELEASE/$BSP"
+# Each machine has a feed of its own, named like its package architecture.
+FEED="$FEED_URI/$RELEASE/$BSP/$MACHINE_ARCH"
+
+echo "Feed: $FEED"
 echo "Boot partition: $BOOT_DEV"
 if [ "$ASSUME_YES" -eq 0 ]; then
     printf 'Replace this board'"'"'s packages, kernel and device trees with EdgeFirst Yocto %s for %s? [y/N] ' "$RELEASE" "$BSP"
@@ -86,7 +89,7 @@ else
     TRUST="trusted=yes"
 fi
 for arch in all $ARCHS; do
-    echo "deb [$TRUST] $FEED_URI/$RELEASE/$BSP/$arch ./"
+    echo "deb [$TRUST] $FEED/$arch ./"
 done | awk '!seen[$0]++' > "$LIST"
 
 export DEBIAN_FRONTEND=noninteractive
