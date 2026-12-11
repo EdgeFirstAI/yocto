@@ -153,6 +153,16 @@ The feed is signed with the key in `~/edgefirst-ca/nxp` (see the README there), 
 
 Set the release a build belongs to with `EDGEFIRST_VERSION` in `conf/local.conf`, as `YYYY.MM.PATCH`. The default in `templates/imx/site.conf` is `~dev` ahead of the next release, so a release build sets it without the suffix, and a release candidate uses `~rcN`.
 
+### Package revisions
+
+Published packages take their revision from the Yocto PR server, as in `1.8.13-r0.2`, so a package whose contents change gets a new version and apt downloads it. Create the build directory of a release with `EDGEFIRST_PRSERV_DIR` naming the directory of the revision database:
+
+```bash
+EDGEFIRST_PRSERV_DIR=~/edgefirst-prserv MACHINE=imx95-19x19-lpddr5-evk source edgefirst-setup -b build-imx95-evk
+```
+
+The setup script starts the server and gives the build the ID stored with the database. The ID is part of the package task hashes, so builds that use the server share the sstate cache with every other build, and take packages only from sstate that the same database produced. Use one database for every machine, BSP and release. Restore the database and its `id` file together: a new database has a new ID, and rebuilds every package. `publish-apt-feed.sh --upload` accepts only packages with a PR server revision, and copies the database and its ID to `s3://edgefirst-repo/private/prserv/` (or `EDGEFIRST_PRSERV_BACKUP`) before it publishes. The bucket does not serve `private/`.
+
 Upload built images and SDKs to S3 with `repo-deploy.sh`:
 
 ```bash

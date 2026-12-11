@@ -34,6 +34,11 @@
 # edgefirst-apt-config that moves them to the layout above. The other
 # architecture directories at the old path are not touched.
 #
+# --upload needs a build that takes its package revisions from the PR server
+# (EDGEFIRST_PRSERV_DIR in its local.conf). The revision database is copied to
+# EDGEFIRST_PRSERV_BACKUP (default s3://edgefirst-repo/private/prserv) before
+# the feed is published.
+#
 # Signing uses the key in ~/edgefirst-ca/nxp; see the README there.
 set -euo pipefail
 
@@ -165,6 +170,30 @@ done
 
 echo "==> staged and signed in $STAGE"
 [ "$UPLOAD" -eq 1 ] || { echo "(not uploaded; pass --upload to publish)"; exit 0; }
+
+PRSERV_DIR="$(sed -n 's/^EDGEFIRST_PRSERV_DIR = "\(.*\)"$/\1/p' "$BUILD_DIR/conf/local.conf")"
+[ -n "$PRSERV_DIR" ] || { echo "$BUILD_DIR does not use the PR server; see EDGEFIRST_PRSERV_DIR" >&2; exit 1; }
+grep -qx "EDGEFIRST_PRSERV_ID = \"$(cat "$PRSERV_DIR/id")\"" "$BUILD_DIR/conf/local.conf" \
+    || { echo "$BUILD_DIR was not set up with the database in $PRSERV_DIR" >&2; exit 1; }
+PRSERV_BACKUP="${EDGEFIRST_PRSERV_BACKUP:-s3://edgefirst-repo/private/prserv}"
+UNREVISED="$(find "$STAGE/$RELEASE" -name '*.deb' | grep -Evc -- '-r[0-9]+\.[0-9]+_[^_]+\.deb$' || true)"
+[ "$UNREVISED" -eq 0 ] || { echo "$UNREVISED packages have no PR server revision" >&2; exit 1; }
+
+SNAPSHOT="$(mktemp)"
+trap 'rm -f "$SNAPSHOT"' EXIT
+python3 -I - "$PRSERV_DIR/prserv.sqlite3" "$SNAPSHOT" <<'PY'
+import sqlite3, sys
+source = sqlite3.connect("file:%s?mode=ro" % sys.argv[1], uri=True)
+target = sqlite3.connect(sys.argv[2])
+source.backup(target)
+target.close()
+PY
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+for name in "prserv-$STAMP" prserv; do
+    aws s3 cp "$SNAPSHOT" "${PRSERV_BACKUP%/}/$name.sqlite3" --only-show-errors
+    aws s3 cp "$PRSERV_DIR/id" "${PRSERV_BACKUP%/}/$name.id" --only-show-errors
+done
+echo "==> revision database backed up to $PRSERV_BACKUP"
 
 for target in "${TARGETS[@]}"; do
     # Packages first, then the index that makes them visible.

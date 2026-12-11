@@ -165,6 +165,7 @@ Boards running these images update with `apt` from a signed deb feed. It is a de
 | kernel boot scripts | `linux-imx_%.bbappend`, `files/kernel-*.sh` | Replace the stock `kernel-image-image` postinst and prerm and add one for `kernel-devicetree`. They find the partition labelled `boot` (mounting it briefly if the system has not), copy the image and device trees there atomically, keep `Image.prev`, and never touch the active image when an older kernel is removed |
 | `edgefirst-apt-image` class | `meta-edgefirst`, inherited from `layer.conf` | Marks the image's `kernel-*` packages as automatically installed in `extended_states`, so `apt autoremove` retires an old kernel once `edgefirst-release` has moved on |
 | `publish-apt-feed.sh` | `.github/scripts` | Stages, indexes and signs the feed with the key in `~/edgefirst-ca/nxp`; `--upload` publishes; `--legacy-bridge` also publishes the machine's own directory at the pre-per-machine path; `--announce` adds the release to `meta-release` |
+| PR server | `edgefirst-setup`, `EDGEFIRST_PRSERV_DIR` | Assigns package revisions in builds that publish feeds; its database ID is in the package task hashes, so the sstate cache stays shared; one database for all machines and releases, backed up to `s3://edgefirst-repo/private/prserv/` by `publish-apt-feed.sh --upload` |
 
 ### Constraints that are not obvious
 

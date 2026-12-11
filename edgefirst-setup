@@ -6,6 +6,8 @@
 # Environment variables:
 #   DISTRO  - Yocto distribution (default: fsl-imx-wayland)
 #   MACHINE - Target machine (required on first run, baked into local.conf)
+#   EDGEFIRST_PRSERV_DIR - Package revision database directory, for builds that
+#                          publish package feeds (read on first run)
 
 CWD=$(pwd)
 
@@ -35,6 +37,9 @@ On re-entry (build dir already exists), MACHINE is not required.
 Environment variables:
   DISTRO   Yocto distribution (default: fsl-imx-wayland)
   MACHINE  Target machine (required on first run)
+  EDGEFIRST_PRSERV_DIR
+           Package revision database directory, for builds that publish
+           package feeds (first run)
 
 EOF
     edgefirst_list_machines
@@ -49,7 +54,7 @@ EOF
 edgefirst_clean_up() {
     unset CWD BUILD_DIR EDGEFIRST_DIR FSLDISTRO
     unset EULA EULA_ACCEPTED FSL_EULA_FILE
-    unset edgefirst_first_run edgefirst_generated_config
+    unset edgefirst_first_run edgefirst_generated_config edgefirst_prserv_dir
     unset edgefirst_usage edgefirst_clean_up edgefirst_list_machines
 }
 
@@ -200,7 +205,30 @@ PKGEOF
     done
     unset edgefirst_layer
 
+    # Package revisions come from the PR server; its database ID is part of the
+    # package task hashes.
+    if [ -n "$EDGEFIRST_PRSERV_DIR" ]; then
+        cat >> conf/local.conf <<PREOF
+
+EDGEFIRST_PRSERV_DIR = "$EDGEFIRST_PRSERV_DIR"
+PRSERV_HOST = "127.0.0.1:8585"
+do_package[vardeps] += "EDGEFIRST_PRSERV_ID"
+PREOF
+    fi
+
     edgefirst_generated_config=1
+fi
+
+# ── Start the PR server ──────────────────────────────────────────────────────
+edgefirst_prserv_dir="$(sed -n 's/^EDGEFIRST_PRSERV_DIR = "\(.*\)"$/\1/p' conf/local.conf)"
+if [ -n "$edgefirst_prserv_dir" ]; then
+    mkdir -p "$edgefirst_prserv_dir"
+    [ -s "$edgefirst_prserv_dir/id" ] || cat /proc/sys/kernel/random/uuid > "$edgefirst_prserv_dir/id"
+    sed -i '/^EDGEFIRST_PRSERV_ID = /d' conf/local.conf
+    echo "EDGEFIRST_PRSERV_ID = \"$(cat "$edgefirst_prserv_dir/id")\"" >> conf/local.conf
+    # Fails when the server is already running.
+    bitbake-prserv --start -f "$edgefirst_prserv_dir/prserv.sqlite3" \
+        -l "$edgefirst_prserv_dir/prserv.log" --host 127.0.0.1 --port 8585 2>/dev/null || true
 fi
 
 # ── Handle NXP EULA ──────────────────────────────────────────────────────────
