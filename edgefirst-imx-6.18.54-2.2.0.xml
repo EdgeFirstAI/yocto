@@ -92,7 +92,7 @@
   <!-- ================================================================== -->
 
   <project name="meta-edgefirst" remote="edgefirst" path="sources/meta-edgefirst"
-           revision="ff8516d0f7b4c7884495d3a1b904d3fe964979cb" upstream="main" />
+           revision="fbb7380a3ab1de55428e5f4b3e3014999f205d43" upstream="main" />
   <project name="meta-kinara" remote="edgefirst" path="sources/meta-kinara"
            revision="bb6fbef9bc6335dcdeb98ad643de893b5f3da43a" upstream="main" />
 
