@@ -57,9 +57,9 @@
   <!--  meta-edgefirst-toradex the Toradex pieces (its imx layer).    -->
   <!-- ============================================================== -->
 
-  <project name="meta-edgefirst" path="layers/meta-edgefirst" remote="edgefirst" revision="7116024c06eeafa87e996b5d24b75e9946ad1c88" upstream="main"/>
+  <project name="meta-edgefirst" path="layers/meta-edgefirst" remote="edgefirst" revision="92859af32ced05adff9ca07fc9ced99152806549" upstream="main"/>
   <project name="meta-edgefirst-imx" path="layers/meta-edgefirst-imx" remote="edgefirst" revision="2e0ecf1d6a5adc6c84c4af844a1343af9b8180ef" upstream="main"/>
-  <project name="meta-edgefirst-toradex" path="layers/meta-edgefirst-toradex" remote="edgefirst" revision="579adb2a8b279b7d65dc8f9003b4437549c3d4d4" upstream="main"/>
+  <project name="meta-edgefirst-toradex" path="layers/meta-edgefirst-toradex" remote="edgefirst" revision="f6b74dbb28b2b4a2d6a945ef0c2bcdd70a0e6f96" upstream="main"/>
 
   <!-- Manifest repo self-reference for tooling, pinned to the torizon  -->
   <!-- branch (not main) so README.md/.github come from this branch.   -->
