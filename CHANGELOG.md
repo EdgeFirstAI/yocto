@@ -4,13 +4,11 @@ All notable user-visible changes to this branch are documented here. For per-pac
 
 ## [Unreleased]
 
-### Layers
+### Images and builds
 
-- The EdgeFirst recipes come from `meta-edgefirst` and `meta-edgefirst-imx` alongside `meta-edgefirst-phytec`; `meta-kinara` leaves the manifest.
 - The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0 with NXP's `uiodma` driver, replacing NXP's `rt-sdk-ara2` 2.1.1 from meta-imx-ml.
 - The kernel fixes a race in the Neutron remoteproc probe that could dereference a null pointer.
 - An existing build directory needs a new `bblayers.conf`: delete `build/conf/bblayers.conf` and run `./tools/init` again, which keeps `local.conf`.
-- U-Boot and `mxsldr` are fetched from their GitHub mirrors instead of the denx.de git servers.
 
 ### Builds
 
