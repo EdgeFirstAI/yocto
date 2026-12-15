@@ -4,13 +4,11 @@ All notable user-visible changes to this branch are documented here. For per-pac
 
 ## [Unreleased]
 
-### Layers
+### Images and builds
 
-- The EdgeFirst recipes come from `meta-edgefirst` and `meta-edgefirst-imx` alongside `meta-edgefirst-phytec`; `meta-kinara` leaves the manifest.
 - The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0 with NXP's `uiodma` driver, replacing Kinara's 1.2.1.
 - The image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
 - An existing build directory needs a new `bblayers.conf`: delete `build/conf/bblayers.conf` and run `./tools/init` again, which keeps `local.conf`.
-- U-Boot and `mxsldr` are fetched from their GitHub mirrors instead of the denx.de git servers.
 
 ### Builds
 
