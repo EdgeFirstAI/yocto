@@ -120,7 +120,7 @@
   <project name="meta-qt6-phytec" path="sources/meta-qt6-phytec"/>
 
   <!-- EdgeFirst layers -->
-  <project name="meta-edgefirst" path="sources/meta-edgefirst" remote="edgefirst" revision="7116024c06eeafa87e996b5d24b75e9946ad1c88" upstream="main">
+  <project name="meta-edgefirst" path="sources/meta-edgefirst" remote="edgefirst" revision="92859af32ced05adff9ca07fc9ced99152806549" upstream="main">
     <ignorebaselayer/>
     <sublayer path="foundation"/>
   </project>
