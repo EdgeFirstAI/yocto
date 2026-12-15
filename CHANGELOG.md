@@ -5,13 +5,12 @@ Package version tables live in the [meta-edgefirst changelog](https://github.com
 
 ## [Unreleased]
 
-### Layers
+### Images and builds
 
-- `meta-edgefirst-torizon` is renamed `meta-edgefirst-toradex`, and the EdgeFirst recipes also come from `meta-edgefirst-imx`. Running `setup-edgefirst` again in an existing build directory replaces the old layer entries.
+- Running `setup-edgefirst` again in an existing build directory updates its layer list.
 - The images carry NXP's Ara-2 runtime 3.0 (`imx-nxp-ara2`, `uiodma`) and `edgefirst-ara2`.
 - The kernel release (`uname -r`) no longer ends in a git hash, so out-of-tree modules always match the installed kernel.
 - On the Verdin i.MX 8M Plus, the image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
-- U-Boot and `mxsldr` are fetched from their GitHub mirrors instead of the denx.de git servers.
 
 ## [2026.10.0-rc3] - 2026-10-27
 
