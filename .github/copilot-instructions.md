@@ -5,7 +5,7 @@ This repo (`EdgeFirstAI/yocto`) contains [repo](https://gerrit.googlesource.com/
 ## Rules
 
 - Always update `README.md` and `.github/copilot-instructions.md` when making changes that affect the project setup, usage instructions, or structure. Documentation must **ALWAYS** be kept up-to-date.
-- **We own everything.** "Bug exists in another repository" is **NEVER** an acceptable conclusion. Yocto gives us access to every repository in the build — NNStreamer, edgefirst-gstreamer, edgefirst-hal, meta-edgefirst, meta-kinara, tflite-vx-delegate — and we are totally responsible for addressing **ANY** and **ALL** performance limitations or bugs in any of them. When you hit a limitation in one component (e.g., Ara-2 tensor_filter rejects DMA-BUF input), you investigate and fix that component. No shortcuts, no deference, no "that's upstream's problem."
+- **We own everything.** "Bug exists in another repository" is **NEVER** an acceptable conclusion. Yocto gives us access to every repository in the build — NNStreamer, edgefirst-gstreamer, edgefirst-hal, meta-edgefirst, meta-edgefirst-imx, meta-edgefirst-nxp, tflite-vx-delegate — and we are totally responsible for addressing **ANY** and **ALL** performance limitations or bugs in any of them. When you hit a limitation in one component (e.g., a tensor_filter rejects DMA-BUF input), you investigate and fix that component. No shortcuts, no deference, no "that's upstream's problem."
 
 ## Repository Structure
 
@@ -18,21 +18,21 @@ EdgeFirstAI/yocto/
       publish-apt-feed.sh         # Sign and publish the apt feed
   templates/
     imx/
-      bblayers.conf               # NXP layers + meta-edgefirst + meta-kinara
-  edgefirst-imx-6.18.37-2.1.0.xml  # Standalone manifest (NXP BSP + EdgeFirst)
+      bblayers.conf               # NXP layers + meta-edgefirst + meta-edgefirst-imx + meta-edgefirst-nxp
+  edgefirst-imx-6.18.54-2.2.0.xml  # Standalone manifest (NXP BSP + EdgeFirst)
   edgefirst-setup                   # Build environment setup script
   README.md
 ```
 
 ## How the Manifest Works
 
-Users init with `repo init -b edgefirst-imx-6.18.37-2.1.0 -m edgefirst-imx-6.18.37-2.1.0.xml`. That manifest is a **standalone** manifest (not an overlay) that defines all projects directly:
+Users init with `repo init -b edgefirst-imx-6.18.54-2.2.0 -m edgefirst-imx-6.18.54-2.2.0.xml`. That manifest is a **standalone** manifest (not an overlay) that defines all projects directly:
 
-1. **NXP i.MX BSP projects** — all NXP project definitions for the imx-6.18.37-2.1.0 release (imx-linux-wrynose), with NXP root linkfiles removed (`setup-environment`, `imx-setup-release.sh`). NXP `README.md` is exposed as `README-NXP.md` for reference. Since whinlatter the Yocto Project ships as split `bitbake` / `openembedded-core` / `meta-yocto` repositories — there is no `sources/poky/`.
-2. **`<project name="meta-edgefirst">` / `<project name="meta-kinara">`** — our layers
+1. **NXP i.MX BSP projects** — all NXP project definitions for the imx-6.18.54-2.2.0 release (imx-linux-wrynose), with NXP root linkfiles removed (`setup-environment`, `imx-setup-release.sh`). NXP `README.md` is exposed as `README-NXP.md` for reference. Since whinlatter the Yocto Project ships as split `bitbake` / `openembedded-core` / `meta-yocto` repositories — there is no `sources/poky/`.
+2. **`<project name="meta-edgefirst">` / `<project name="meta-edgefirst-imx">` / `<project name="meta-edgefirst-nxp">`** — our layer repositories; `templates/imx/bblayers.conf` adds `meta-edgefirst/foundation`, `meta-edgefirst/zenoh`, `meta-edgefirst/gstreamer`, `meta-edgefirst-imx/imx` and `meta-edgefirst-nxp/imx`
 3. **`<project name="yocto">`** — self-reference: checks out this repo at `sources/edgefirst-yocto/` and creates symlinks for `.github/`, `README.md`, and `edgefirst-setup`
 
-Users can either use this manifest directly, or add `meta-edgefirst` and `meta-kinara` to their own NXP manifest setup.
+Users can either use this manifest directly, or add `meta-edgefirst`, `meta-edgefirst-imx` and `meta-edgefirst-nxp` to their own NXP manifest setup.
 
 ## Working Tree (after `repo sync`)
 
@@ -43,8 +43,9 @@ README-NXP.md → sources/meta-imx/README.md
 edgefirst-setup → sources/edgefirst-yocto/edgefirst-setup
 sources/
   edgefirst-yocto/       # This manifest repo (EdgeFirstAI/yocto)
-  meta-edgefirst/        # EdgeFirst perception platform layer
-  meta-kinara/           # Kinara Ara-2 NPU support layer
+  meta-edgefirst/        # EdgeFirst perception platform: foundation/, zenoh/, gstreamer/
+  meta-edgefirst-imx/    # Shared i.MX content: imx/ (ara2/ and freescale/ are unused here)
+  meta-edgefirst-nxp/    # NXP board and apt feed content: imx/
   meta-imx/              # NXP i.MX BSP (upstream)
   bitbake/               # BitBake (split from poky since whinlatter)
   openembedded-core/     # OE-Core — provides oe-init-build-env
@@ -92,7 +93,7 @@ build-<machine>/         # Per-MACHINE build directory (created by edgefirst-set
 
 ```bash
 repo init -u https://github.com/EdgeFirstAI/yocto.git \
-    -b edgefirst-imx-6.18.37-2.1.0 -m edgefirst-imx-6.18.37-2.1.0.xml
+    -b edgefirst-imx-6.18.54-2.2.0 -m edgefirst-imx-6.18.54-2.2.0.xml
 repo sync
 MACHINE=imx8mp-lpddr4-frdm source edgefirst-setup -b build-imx8mp-frdm
 ```
@@ -136,11 +137,11 @@ The script auto-discovers machines from `<build-dir>/tmp/deploy/images/*/` by lo
 
 ### Opting in
 
-The mechanism is opt-in per build with `EDGEFIRST_APT_FEED = "1"` (default `0`, declared in meta-edgefirst's `conf/layer.conf`). The NXP i.MX branches turn it on in `templates/imx/site.conf`, which `edgefirst-setup` copies to each build directory's `conf/site.conf`, along with `EDGEFIRST_FEED_BSP`, `EDGEFIRST_VENDOR`, `EDGEFIRST_VERSION` and `CORE_IMAGE_EXTRA_INSTALL += "edgefirst-release"`; vendor branches (Torizon, PHYTEC, Ezurio) must leave it off. With the flag off: `edgefirst-apt-config` and `edgefirst-release` are skipped, `os-release` is not extended and keeps its stock revision, the kernel keeps the stock packaging (files in `/boot`, the stock scripts, the stock GPU-module conflict and revision), and the image does not mark kernel packages as automatically installed. `EDGEFIRST_VERSION` alone does not enable anything: other stacks set it for their own release naming. A build directory created before the flag existed has an old copy of `site.conf`; copy the template again. Check the effect with `bitbake -e linux-imx | grep ^PR=` (`r0.<digest>` when on, `r0` when off).
+The mechanism is opt-in per build with `EDGEFIRST_APT_FEED = "1"` (default `0`, declared in the `meta-edgefirst/foundation` layer). The NXP i.MX branches turn it on in `templates/imx/site.conf`, which `edgefirst-setup` copies to each build directory's `conf/site.conf`, along with `EDGEFIRST_FEED_BSP`, `EDGEFIRST_VENDOR`, `EDGEFIRST_VERSION` and `CORE_IMAGE_EXTRA_INSTALL` with `edgefirst-release`, `packagegroup-edgefirst-studio` and `packagegroup-edgefirst-ara2`; vendor branches (Torizon, PHYTEC, Ezurio) must leave it off. The NXP feed settings (`EDGEFIRST_APT_FEED = "1"`, feed URI `https://repo.edgefirst.ai/nxp`, keyring `edgefirst-nxp-apt.gpg`) come from `meta-edgefirst-nxp`. With the flag off: `edgefirst-apt-config` and `edgefirst-release` are skipped, `os-release` is not extended and keeps its stock revision, the kernel keeps the stock packaging (files in `/boot`, the stock scripts, the stock GPU-module conflict and revision), and the image does not mark kernel packages as automatically installed. `EDGEFIRST_VERSION` alone does not enable anything: other stacks set it for their own release naming. A build directory created before the flag existed has an old copy of `site.conf`; copy the template again. Check the effect with `bitbake -e linux-imx | grep ^PR=` (`r0.<digest>` when on, `r0` when off).
 
 ### Release identity
 
-An EdgeFirst Yocto release is named `YYYY.MM` and published quarterly. Within a release the `PATCH` counts rolling updates: `EDGEFIRST_VERSION` is `YYYY.MM.PATCH` (`~dev` or `~rcN` ahead of the release it leads up to), set in `templates/imx/site.conf`. The vendor BSP version (`6.18.37-2.1.0`) is never altered: the kernel, `DISTRO_VERSION` and every NXP package keep their own versions. The EdgeFirst version is added next to it, and a release is always written as the pair "EdgeFirst Yocto 2026.10.1 for NXP i.MX BSP 6.18.37-2.1.0". `EDGEFIRST_FEED_BSP` (`imx-6.18.37-2.1.0`) and `EDGEFIRST_VENDOR` (`NXP i.MX`) in `site.conf` supply the BSP part; `conf/layer.conf` derives `EDGEFIRST_RELEASE` (`YYYY.MM`) and the BSP version from them.
+An EdgeFirst Yocto release is named `YYYY.MM` and published quarterly. Within a release the `PATCH` counts rolling updates: `EDGEFIRST_VERSION` is `YYYY.MM.PATCH` (`~dev` or `~rcN` ahead of the release it leads up to), set in `templates/imx/site.conf`. The vendor BSP version (`6.18.54-2.2.0`) is never altered: the kernel, `DISTRO_VERSION` and every NXP package keep their own versions. The EdgeFirst version is added next to it, and a release is always written as the pair "EdgeFirst Yocto 2026.12.0 for NXP i.MX BSP 6.18.54-2.2.0". `EDGEFIRST_FEED_BSP` (`imx-6.18.54-2.2.0`) and `EDGEFIRST_VENDOR` (`NXP i.MX`) in `site.conf` supply the BSP part; `conf/layer.conf` derives `EDGEFIRST_RELEASE` (`YYYY.MM`) and the BSP version from them.
 
 | Where | What it shows |
 |---|---|
@@ -160,10 +161,10 @@ Boards running these images update with `apt` from a signed deb feed. It is a de
 
 | Piece | Where | What it does |
 |---|---|---|
-| `edgefirst-apt-config` | `meta-edgefirst` | Machine-specific package versioned `EDGEFIRST_VERSION`. Installs the signing key, one `sources.list.d` line per package architecture with `signed-by`, all under the machine's own feed directory `<release>/<bsp>/<machine>/`, the pin, `/etc/edgefirst/feed.conf` and `edgefirst-release-upgrade`. Never use `PACKAGE_FEED_URIS`: oe-core writes `[trusted=yes]`, which turns signature checking off |
-| `edgefirst-release` | `meta-edgefirst` | Constant-name package versioned `EDGEFIRST_VERSION` that depends on the exact kernel image, device tree, module and `os-release` packages of the build, resolved from package data at `do_package` |
-| kernel boot scripts | `linux-imx_%.bbappend`, `files/kernel-*.sh` | Replace the stock `kernel-image-image` postinst and prerm and add one for `kernel-devicetree`. They find the partition labelled `boot` (mounting it briefly if the system has not), copy the image and device trees there atomically, keep `Image.prev`, and never touch the active image when an older kernel is removed |
-| `edgefirst-apt-image` class | `meta-edgefirst`, inherited from `layer.conf` | Marks the image's `kernel-*` packages as automatically installed in `extended_states`, so `apt autoremove` retires an old kernel once `edgefirst-release` has moved on |
+| `edgefirst-apt-config` | `meta-edgefirst/foundation` | Machine-specific package versioned `EDGEFIRST_VERSION`. Installs the signing key, one `sources.list.d` line per package architecture with `signed-by`, all under the machine's own feed directory `<release>/<bsp>/<machine>/`, the pin, `/etc/edgefirst/feed.conf` and `edgefirst-release-upgrade`. Never use `PACKAGE_FEED_URIS`: oe-core writes `[trusted=yes]`, which turns signature checking off |
+| `edgefirst-release` | `meta-edgefirst/foundation` | Constant-name package versioned `EDGEFIRST_VERSION` that depends on the exact kernel image, device tree, module and `os-release` packages of the build, resolved from package data at `do_package` |
+| kernel boot scripts | `meta-edgefirst-imx/imx`: `linux-imx_%.bbappend`, `files/kernel-*.sh` | Replace the stock `kernel-image-image` postinst and prerm and add one for `kernel-devicetree`. They find the partition labelled `boot` (mounting it briefly if the system has not), copy the image and device trees there atomically, keep `Image.prev`, and never touch the active image when an older kernel is removed |
+| `edgefirst-apt-image` class | `meta-edgefirst/foundation`, inherited from `layer.conf` | Marks the image's `kernel-*` packages as automatically installed in `extended_states`, so `apt autoremove` retires an old kernel once `edgefirst-release` has moved on |
 | `publish-apt-feed.sh` | `.github/scripts` | Stages, indexes and signs the feed with the key in `~/edgefirst-ca/nxp`; `--upload` publishes; `--legacy-bridge` also publishes the machine's own directory at the pre-per-machine path; `--announce` adds the release to `meta-release` |
 | PR server | `edgefirst-setup`, `EDGEFIRST_PRSERV_DIR` | Assigns package revisions in builds that publish feeds; its database ID is in the package task hashes, so the sstate cache stays shared; one database for all machines and releases, backed up to `s3://edgefirst-repo/private/prserv/` by `publish-apt-feed.sh --upload` |
 
@@ -193,10 +194,10 @@ SDKs install to `/opt/fsl-imx-wayland-{version}-{board}/`.
 ```bash
 # Install
 sudo build-imx8mp-frdm/tmp/deploy/sdk/fsl-imx-wayland-glibc-x86_64-imx-image-full-armv8a-imx8mp-lpddr4-frdm-toolchain-*.sh \
-    -d /opt/fsl-imx-wayland-6.18.37-2.1.0-imx8mp-frdm -y
+    -d /opt/fsl-imx-wayland-6.18.54-2.2.0-imx8mp-frdm -y
 
 # Source environment
-source /opt/fsl-imx-wayland-6.18.37-2.1.0-imx8mp-frdm/environment-setup-armv8a-poky-linux
+source /opt/fsl-imx-wayland-6.18.54-2.2.0-imx8mp-frdm/environment-setup-armv8a-poky-linux
 
 # CMake
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=$OECORE_NATIVE_SYSROOT/usr/share/cmake/OEToolchainConfig.cmake
@@ -207,11 +208,23 @@ cmake --build build
 
 ### meta-edgefirst
 
-EdgeFirst perception platform: HAL, camera/sensor services, GStreamer ML pipelines, NNStreamer examples, Zenoh infrastructure, web UI.
+EdgeFirst perception platform, in three layers:
 
-### meta-kinara
+- `foundation/` (collection edgefirst-foundation): libraries, model zoo, CLI tools, release identity, the apt feed mechanism and the capability groups.
+- `zenoh/` (edgefirst-zenoh): Zenoh router and bindings, schemas, and sensor services.
+- `gstreamer/` (edgefirst-gstreamer): the edgefirst-gstreamer VideoStream GStreamer plugin. It depends on foundation and zenoh.
 
-Kinara Ara-2 NPU support: kernel module, firmware, userspace libraries. The runtime recipe is `imx-nxp-ara2`: NXP's 2.1.1 packaging (meta-imx-ml, `rt-sdk-ara2.service`) wins wherever meta-imx-ml ships it (wrynose onwards); meta-kinara's `imx-nxp-ara2_1.2.1.bb` packages the Kinara SDK (`ara2.service`) under the same name, so the two can never be co-installed. The Kinara SDK recipe is used on the 6.12 BSP, on builds without meta-imx-ml, or when `PREFERRED_VERSION_imx-nxp-ara2 = "1.2.1"` is set, and it requires `KINARA_MIRROR` (NDA required). meta-kinara sets the read-only `KINARA_ARA2_RUNTIME` (`nxp` or `kinara`); meta-edgefirst builds the NNStreamer Ara-2 sub-plugin (`nnstreamer-ara2`) only when it is `kinara`. An Ara-2 card flashed by NXP's runtime (firmware 65794 or newer) is rejected by the Kinara SDK proxy with `DV_ENDPOINT_FIRMWARE_BOOT_FAILURE` until its boot firmware is restored with `program_flash --version_check 0`. See [Choosing an Ara-2 runtime](https://github.com/EdgeFirstAI/meta-kinara?tab=readme-ov-file#choosing-an-ara-2-runtime) and [Ara-2 card boot firmware](https://github.com/EdgeFirstAI/meta-kinara?tab=readme-ov-file#ara-2-card-boot-firmware).
+### meta-edgefirst-imx
+
+Shared i.MX content for every vendor:
+
+- `imx/`: the Neutron 3.2.3 runtime (the default) and its udev rule, the NPU delegate, tim-vx, NNStreamer and imx-gst1.0-plugin forks, the i.MX blocks of the capability groups, the linux-imx Neutron patches (`linux-edgefirst-neutron.inc`, selected by kernel version), and the apt kernel packaging. On this branch `templates/imx/site.conf` sets `PREFERRED_VERSION_neutron = "3.3.0"`, which selects NXP's eIQ Neutron 3.3.0 from meta-imx-ml over the 3.2.3 default.
+- `ara2/`: NXP's Ara-2 runtime 3.0, backported for BSPs whose meta-imx-ml lacks it. It is not in this branch's `bblayers.conf`: NXP's own `imx-nxp-ara2` from meta-imx-ml (3.0.1) is the Ara-2 runtime here. `packagegroup-edgefirst-ara2` (foundation) installs `imx-nxp-ara2` and `edgefirst-ara2`. `templates/imx/site.conf` adds it to `CORE_IMAGE_EXTRA_INSTALL`, so every image carries the Ara-2 runtime. The NNStreamer Ara-2 sub-plugin (`nnstreamer-ara2`) is not built.
+- `freescale/`: optional, not used on the NXP branches.
+
+### meta-edgefirst-nxp
+
+NXP board and feed content, in its `imx/` layer: the NXP apt feed settings (`EDGEFIRST_APT_FEED = "1"`, feed URI `https://repo.edgefirst.ai/nxp`, keyring `edgefirst-nxp-apt.gpg`) and the i.MX 95 19x19 EVK os08a20 ISP device tree.
 
 ## Purpose, Cadence, and Releases
 
@@ -245,8 +258,10 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 
 | Branch | Platform | BSP | Use for |
 |---|---|---|---|
-| `edgefirst-imx-6.18.37-2.1.0` | NXP i.MX EVK/FRDM (**this branch**) | NXP 6.18.37-2.1.0 (wrynose) | i.MX 95, and i.MX 8M Plus without Ara-2 |
+| `edgefirst-imx-6.18.54-2.2.0` | NXP i.MX EVK/FRDM (**this branch**) | NXP 6.18.54-2.2.0 (wrynose) | i.MX 95, and i.MX 8M Plus without Ara-2 |
+| `edgefirst-imx-6.18.37-2.1.0` | NXP i.MX EVK/FRDM | NXP 6.18.37-2.1.0 (wrynose) | The previous NXP BSP release |
 | `edgefirst-imx-6.12.49-2.2.0` | NXP i.MX EVK/FRDM | NXP 6.12.49-2.2.0 (walnascar) | i.MX 8M Plus with the Ara-2 NPU |
+| `edgefirst-imx-6.18.20-2.0.0` | NXP i.MX EVK/FRDM | NXP 6.18.20-2.0.0 (wrynose) | Frozen: not re-pinned |
 | `torizon` | Toradex Verdin | Torizon OS (walnascar) | Verdin i.MX 8M Plus, Verdin i.MX 95 |
 | `edgefirst-phytec-imx95-PD26.1.y` | PHYTEC phyBOARD-Libra | PHYTEC PD26.1.y on NXP 6.18.20 (wrynose) | phyFLEX-i.MX 95 |
 | `edgefirst-phytec-imx8mp-PD26.1.y` | PHYTEC phyBOARD-Pollux/Libra | PHYTEC PD26.1.y on NXP 6.12.49 (walnascar) | phyCORE/phyFLEX-i.MX 8M Plus |
@@ -254,29 +269,31 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 
 `main`'s README is the authoritative index; keep this table and that one in step.
 
-i.MX 8M Plus boards hang under Ara-2 inference load on the 6.18.20 BSP; the same Kinara SDK runtime, uiodma driver, and edgefirst-ara2 bindings run stably on 6.12.49 (validated 2026-09-28 on imx8mp-frdm and imx8mp-frdm-2, about 124,000 det/seg inferences each).
+i.MX 8M Plus boards hang under Ara-2 inference load on the 6.18 BSPs. They ran stably on 6.12.49 with Kinara's 1.2.1 runtime and `uiodma` driver; NXP's Ara-2 runtime 3.0, which the NXP branches now use, has not yet been soak-tested on 6.12.49.
 
 ### How the branches relate
 
-- **NXP branches** (this one and the 6.12.49 one) are the reference integration. Each tracks one NXP BSP release verbatim, adds `meta-edgefirst` and `meta-kinara`, and is built and QA'd on our FRDM/EVK boards. Whatever EdgeFirst needs from the NXP BSP is proven here first.
-- **Vendor branches** (Torizon, PHYTEC, Ezurio) keep the vendor's own projects as the vendor published them, add `meta-edgefirst`, and add one **vendor layer** named `meta-edgefirst-<vendor>`. They do not use `meta-kinara`; Ara-2 is only supported on the NXP branches. The vendor's kernel, bootloader, update mechanism (OSTree, RAUC, SWUpdate), image recipe, and release cadence are the vendor's, so those differences live in the vendor layer and the branch's own docs, not in `meta-edgefirst`.
-- A vendor BSP is often a different NXP base than the NXP branch (6.12.49 walnascar vs 6.18.20 wrynose), so a vendor branch can lag the NXP reference by a whole Yocto release. That is expected; the shared layer supports all of them at once (see Yocto Release Compatibility).
-- Every manifest pins `meta-edgefirst` and the vendor layer by commit SHA with `upstream="main"`, and has a self-reference project (`name="yocto"`) whose revision is its own branch. Vendor layers also live only on `main`.
+- **NXP branches** (6.18.54, 6.18.37 and 6.12.49) are the reference integration. Each tracks one NXP BSP release verbatim, adds `meta-edgefirst`, `meta-edgefirst-imx` and `meta-edgefirst-nxp`, and is built and QA'd on our FRDM/EVK boards. Whatever EdgeFirst needs from the NXP BSP is proven here first.
+- **Vendor branches** (Torizon, PHYTEC, Ezurio) keep the vendor's own projects as the vendor published them, add the `meta-edgefirst` layers they need, and add one **vendor repository** named `meta-edgefirst-<vendor>` with one layer per silicon family. Torizon uses `meta-edgefirst/foundation`, `meta-edgefirst-imx/{imx,freescale,ara2}` and `meta-edgefirst-toradex/imx`; PHYTEC uses foundation, `meta-edgefirst-imx/{imx,ara2}` and `meta-edgefirst-phytec/imx`; Ezurio Nitrogen uses foundation, `meta-edgefirst-imx/{imx,ara2}` and `meta-edgefirst-ezurio/{common,imx}`; Ezurio Tungsten uses foundation, `meta-edgefirst-mediatek/mediatek` and `meta-edgefirst-ezurio/{common,mediatek}`. The vendor's kernel, bootloader, update mechanism (OSTree, RAUC, SWUpdate), image recipe, and release cadence are the vendor's, so those differences live in the vendor layer and the branch's own docs, not in `meta-edgefirst`.
+- A vendor BSP is often a different NXP base than the NXP branch (6.12.49 walnascar vs 6.18.54 wrynose), so a vendor branch can lag the NXP reference by a whole Yocto release. That is expected; the shared layer supports all of them at once (see Yocto Release Compatibility).
+- Every manifest pins `meta-edgefirst`, the shared repositories it uses and the vendor repository by commit SHA with `upstream="main"`, and has a self-reference project (`name="yocto"`) whose revision is its own branch. Vendor repositories also live only on `main`.
 
 ### Where things belong
 
 | Content | Home |
 |---|---|
-| Anything portable across all BSPs: recipes for EdgeFirst packages, HAL, services, NPU delegates/forks, packagegroups, NNStreamer, kernel patches that are needed by any NXP-kernel BSP | `meta-edgefirst` (`main`), gated with `LAYERSERIES_CORENAMES` or machine overrides, never a per-release branch |
-| Anything that only makes sense on one vendor's BSP: image recipes, update/signing integration, vendor kernel bbappends and patches, vendor device-tree overlays, vendor workarounds | `meta-edgefirst-<vendor>` (`main`) |
+| Anything portable across all BSPs: libraries, model zoo, CLI tools, services, schemas, the GStreamer plugin, release identity, the apt feed mechanism, capability groups | `meta-edgefirst` (`foundation`, `zenoh`, `gstreamer`; `main`), gated with `LAYERSERIES_CORENAMES` or machine overrides, never a per-release branch |
+| Shared i.MX content for every vendor: the Neutron runtime, NPU delegate/tim-vx/NNStreamer/imx-gst1.0-plugin forks, i.MX blocks of the capability groups, linux-imx Neutron patches, apt kernel packaging | `meta-edgefirst-imx` (`main`) |
+| NXP board and feed content: the NXP apt feed settings and keyring, NXP board device trees | `meta-edgefirst-nxp` (`main`) |
+| Anything that only makes sense on one vendor's BSP: image recipes, update/signing integration, vendor kernel bbappends and patches, vendor device-tree overlays, vendor workarounds | `meta-edgefirst-<vendor>` (`main`), one layer per silicon family |
 | Which commits of which layers a given BSP builds, the vendor's own project pins, setup tooling, vendor docs | the vendor's branch of `EdgeFirstAI/yocto` |
-| Ara-2 runtime and kernel driver packaging | `meta-kinara` (NXP branches only) |
+| Ara-2 runtime packaging | `meta-edgefirst-imx/ara2` (where the BSP lacks NXP's 3.0) or the BSP's meta-imx-ml |
 
-If a vendor layer needs to copy something from `meta-edgefirst`, first ask whether it should be a gated recipe in `meta-edgefirst` instead. If portable conditionals in `meta-edgefirst` ever stop being workable, the fallback is to split the NXP-kernel pieces into a separate layer that gets version branches; `meta-edgefirst` itself stays portable on `main`.
+If a vendor layer needs to copy something from `meta-edgefirst` or `meta-edgefirst-imx`, first ask whether it should be a gated recipe there instead. `meta-edgefirst` holds no i.MX-specific content and stays portable on `main`.
 
 ## Rolling Out Updates Across All Branches
 
-Because the branches are detached, **an update to `meta-edgefirst` or a vendor layer reaches a BSP only when that BSP's manifest is re-pinned.** Rolling out means landing the layer change on `main`, then updating, building, and testing every branch.
+Because the branches are detached, **an update to `meta-edgefirst`, `meta-edgefirst-imx`, `meta-edgefirst-nxp` or a vendor repository reaches a BSP only when that BSP's manifest is re-pinned.** Rolling out means landing the layer change on `main`, then updating, building, and testing every branch.
 
 The user keeps a local checkout of each branch somewhere on the host and will tell you where when asking for a rollout; do not assume or hardcode locations. Each checkout is a `repo` workspace whose manifest repo (under `.repo/manifests`, also checked out as the self-referencing project) is on the branch in question. Check the branch actually checked out before editing anything.
 
@@ -284,10 +301,10 @@ Every branch tracks `meta-edgefirst` `main` and the rolling fork branches it pin
 
 ### Rollout procedure
 
-1. **Land the layer change first.** Commit and push to `main` of `meta-edgefirst` (and the affected `meta-edgefirst-<vendor>` layers, `meta-kinara`) before touching any manifest. A manifest must only ever pin a SHA that exists on the remote.
+1. **Land the layer change first.** Commit and push to `main` of `meta-edgefirst` (and the affected `meta-edgefirst-imx`, `meta-edgefirst-nxp` and `meta-edgefirst-<vendor>` repositories) before touching any manifest. A manifest must only ever pin a SHA that exists on the remote.
 2. **Get the list of checkouts from the user.** Confirm for each: which branch it is on, that its working tree is clean, and that nothing in it is unpushed. Do not proceed on a dirty or divergent checkout without asking.
 3. **Fetch the manifest repo and the layers**, and fast-forward the branch. Local `repo` workspaces go stale easily; a workspace that has not been synced will show old pins and old layer content. Verify against the remote rather than trusting the workspace.
-4. **Re-pin.** In each branch's manifest, set `meta-edgefirst` (and each vendor layer that changed) to the new full SHA, leaving `upstream="main"`. Change nothing else in the manifest unless the rollout calls for it. NXP branches also re-pin `meta-kinara`. Never pin a layer to a per-release branch.
+4. **Re-pin.** In each branch's manifest, set `meta-edgefirst` (and each of `meta-edgefirst-imx`, `meta-edgefirst-nxp` and the vendor repositories that changed) to the new full SHA, leaving `upstream="main"`. Change nothing else in the manifest unless the rollout calls for it. NXP branches re-pin `meta-edgefirst`, `meta-edgefirst-imx` and `meta-edgefirst-nxp`. Never pin a layer to a per-release branch.
 5. **Check the vendor layers still apply.** Read the diff of `meta-edgefirst` since the old pin and ask, for each branch: does any changed recipe have a `bbappend` in the vendor layer (tim-vx, VX/Neutron delegate, NNStreamer, `linux-*` kernel bbappends, `neutron`, `imx-gpu-viv`, packagegroups, images)? A vendor layer that overrides `SRC_URI`, `S`, or a version that `meta-edgefirst` just changed will break silently or fail at parse. Also check that new `meta-edgefirst` features whose prerequisites are kernel- or BSP-specific (for example a Neutron SDK needing a particular kernel mailbox handshake) are satisfied on each vendor kernel before re-pinning.
 6. **Parse test every machine** of every branch (`bitbake -p`, or `bitbake -e <image>` for a specific variable) in a synced workspace. This catches dangling bbappends, `LAYERSERIES_COMPAT` gaps, and QA fatals (`S`/`UNPACKDIR`) cheaply and is the minimum bar.
 7. **Build the image** for at least one machine per SoC family per branch (it need not be every machine: the NPU backend differs by SoC, not by board). Prefer the vendor's own release image recipe, since that is what ships.
@@ -297,7 +314,7 @@ Every branch tracks `meta-edgefirst` `main` and the rolling fork branches it pin
 
 Do not partially roll out silently. If one branch cannot take the update (for example a vendor kernel needs a backport first), land the fix in that vendor layer, re-pin it, and say which branches are on the new pin and which are not. Branches intentionally held back must say why in their CHANGELOG. A rollout that is part of a product release also bumps that product's `YYYY.MM.PATCH` version; the user decides when a release is ready to publish.
 
-Re-pinning the NXP branches also includes `meta-kinara`, and the 6.12.49 and 6.18.37 branches must always be re-pinned together. A re-pin only reaches boards that update with `apt` once the BSP's package feed is rebuilt and published (see Package Feed and Board Updates).
+Re-pinning the NXP branches covers `meta-edgefirst`, `meta-edgefirst-imx` and `meta-edgefirst-nxp`, and the 6.18.54, 6.18.37 and 6.12.49 branches are re-pinned together; `edgefirst-imx-6.18.20-2.0.0` is frozen and keeps its pins. A re-pin only reaches boards that update with `apt` once the BSP's package feed is rebuilt and published (see Package Feed and Board Updates).
 
 ## Tracking NXP BSP Releases and Owned Patches
 
@@ -307,9 +324,9 @@ The NXP FRDM/EVK branches are where new NXP BSP releases are adopted first. Upgr
 
 EdgeFirst maintains changes in three places. At any moment each change should have exactly one owner and a recorded reason to exist:
 
-1. **Fork repositories** carried by `meta-edgefirst` recipes, always as rolling branches of an `EdgeFirstAI/*` repository that contain the corresponding NXP branch plus our commits: `tim-vx-imx` (`edgefirst-dmabuf`), `tflite-vx-delegate-imx` (`edgefirst`), `tflite-neutron-delegate` (`edgefirst`), `nnstreamer` (`edgefirst`), `nxp-nnstreamer-examples` (`edgefirst-yolov8`), and the republished eIQ Neutron SDK target binaries (`neutron`, branch `eiq-neutron-sdk`, tagged per SDK version). Never push to `main` of the forked repositories. When NXP moves a baseline the fork was cut from, add the change on the new baseline and merge it into the rolling branch with the old history as a parent (`git merge -s ours`), so a fast-forward push keeps every pinned revision reachable; the recipe chooses the revision by the baseline NXP's recipe tracks. `imx-gst1.0-plugin` (`edgefirst-dmabuf`) works this way: `59f9a44` on MM_04.11.00 and older, `0a07fd0` on MM_04.11.01. So does `tflite-neutron-delegate`: `dd81103` before NXP's lf-6.18.37, `0222a8d` from lf-6.18.37, where NXP's own `hal_dmabuf` API leaves only the per-delegate registry on top.
+1. **Fork repositories** carried by `meta-edgefirst-imx` recipes, always as rolling branches of an `EdgeFirstAI/*` repository that contain the corresponding NXP branch plus our commits: `tim-vx-imx` (`edgefirst-dmabuf`), `tflite-vx-delegate-imx` (`edgefirst`), `tflite-neutron-delegate` (`edgefirst`), `nnstreamer` (`edgefirst`), `nxp-nnstreamer-examples` (`edgefirst-yolov8`), and the republished eIQ Neutron SDK target binaries (`neutron`, branch `eiq-neutron-sdk`, tagged per SDK version). Never push to `main` of the forked repositories. When NXP moves a baseline the fork was cut from, add the change on the new baseline and merge it into the rolling branch with the old history as a parent (`git merge -s ours`), so a fast-forward push keeps every pinned revision reachable; the recipe chooses the revision by the baseline NXP's recipe tracks. `imx-gst1.0-plugin` (`edgefirst-dmabuf`) works this way: `59f9a44` on MM_04.11.00 and older, `0a07fd0` on MM_04.11.01. So does `tflite-neutron-delegate`: `dd81103` before NXP's lf-6.18.37, `0222a8d` from lf-6.18.37, where NXP's own `hal_dmabuf` API leaves only the per-delegate registry on top.
 2. **Kernel patches** against NXP's `linux-imx` (and vendor kernels derived from it): Neutron buffer export as dma-buf and its namespace import, the Neutron mailbox handshake rework required by Neutron SDK 3.2.x, Neutron probe/IRQ fixes, board device-tree additions (for example camera/NPU nodes and NPU DMA pool sizing).
-3. **Recipe-level patches and workarounds** in `meta-edgefirst`, `meta-kinara`, and vendor layers (for example the walnascar `pseudo` openat2 fix, and `imx-gpu-viv`/`kernel-module-imx-gpu-viv` carry-overs in vendor layers whose BSP predates the one `meta-edgefirst` assumes). The walnascar (6.12) builds of the forks are workarounds of this kind: the LiteRT VX delegate is pointed at the walnascar LiteRT tag, and the i.MX GStreamer plugin gets a forwarding `gstphymemmeta.h`, a patch that builds `spdifdemux` only where `spdifparser.h` exists, `libinput` and no remote desktop tools. They exist because the rolling fork branches are rebased onto the wrynose baseline.
+3. **Recipe-level patches and workarounds** in `meta-edgefirst`, `meta-edgefirst-imx`, `meta-edgefirst-nxp`, and vendor layers (for example the walnascar `pseudo` openat2 fix, and `imx-gpu-viv`/`kernel-module-imx-gpu-viv` carry-overs in vendor layers whose BSP predates the one `meta-edgefirst` assumes). The walnascar (6.12) builds of the forks are workarounds of this kind: the LiteRT VX delegate is pointed at the walnascar LiteRT tag, and the i.MX GStreamer plugin gets a forwarding `gstphymemmeta.h`, a patch that builds `spdifdemux` only where `spdifparser.h` exists, `libinput` and no remote desktop tools. They exist because the rolling fork branches are rebased onto the wrynose baseline.
 
 ### When NXP releases a new BSP
 
@@ -319,7 +336,7 @@ Do this on the NXP branch, in a build directory for the new BSP, before any vend
 2. **For every item in the ownership list above, classify it**:
    - *Upstreamed*: NXP's new tree contains the change (search the kernel and delegate logs for the subject, not just the file). Drop our copy for that series, record the NXP commit in the bbappend comment, and gate any remaining older-series carry with `LAYERSERIES_CORENAMES`. Never port an upstreamed patch forward.
    - *Superseded*: NXP now offers a different mechanism that overlaps ours (for example NXP shipping its own NNStreamer Ara-2 sub-plugin and tensor_filter V2 API). Decide deliberately whether to converge on NXP's, keep ours, or adapt; record the decision.
-   - *Still ours*: bring the fork up to the new NXP branch by merging the new `lf-*` branch into the fork's rolling branch (resolve conflicts there, not in the recipe), then update the SRCREV in `meta-edgefirst`. Check what NXP added that the fork lacks, not just whether the fork still builds.
+   - *Still ours*: bring the fork up to the new NXP branch by merging the new `lf-*` branch into the fork's rolling branch (resolve conflicts there, not in the recipe), then update the SRCREV in `meta-edgefirst-imx`. Check what NXP added that the fork lacks, not just whether the fork still builds.
    - *Obsolete*: the problem it fixed no longer exists. Remove it and say why in the commit.
 3. **Check NXP-side ABI and version coupling**: the Neutron kernel driver, firmware, library, and compiler version must agree (the SDK we republish may be newer than NXP's own); the VX delegate, TIM-VX, and `galcore` must agree with the userspace GPU stack; litert/tensorflow-lite versions must match the delegates. Do not accept a bump that breaks one of these couplings on a BSP we still support.
 4. **Update the NXP branch manifest** to the new BSP tag, re-pin the layers, build all four machines, and QA on the boards (see Manual QA Validation).
@@ -329,10 +346,10 @@ Do this on the NXP branch, in a build directory for the new BSP, before any vend
 
 Vendor BSPs run older or different kernels and ML layers than the NXP reference, so some patches the NXP branch no longer needs are still required there, and some NXP-branch fixes need adapting. For every patch still owned, decide where it applies:
 
-- **Same patch file, kernel series matches the NXP series it was written for**: keep a single copy in `meta-edgefirst` and have the vendor layer reference it, as is done for the Neutron dma-buf export on kernels still on the 6.12 series. Do not duplicate it.
-- **Vendor kernel diverges from `linux-imx`** (different base version, vendor fork, different patch queue and numbering): the vendor layer carries its own copy, rebased onto that kernel. The vendor bbappend must say what the patch is, which NXP commit it mirrors, which firmware or userspace version it is coupled to, and the condition for dropping it (for example "vendor kernel reaches 6.18.37"). Today the Neutron mailbox handshake rework is carried this way by every vendor layer that supports i.MX 95.
+- **Same patch file, kernel series matches the NXP series it was written for**: keep a single copy in `meta-edgefirst-imx` and have the vendor layer reference it, as is done for the Neutron dma-buf export on kernels still on the 6.12 series. Do not duplicate it.
+- **Vendor kernel diverges from `linux-imx`** (different base version, vendor fork, different patch queue and numbering): the vendor kernel append requires `recipes-kernel/linux/linux-edgefirst-neutron.inc` from `meta-edgefirst-imx` and sets `EDGEFIRST_NEUTRON_PATCHES` to drop, reorder or add patches; a patch the shared copy cannot apply to is carried by the vendor layer, rebased onto that kernel. The vendor bbappend must say what the patch is, which NXP commit it mirrors, which firmware or userspace version it is coupled to, and the condition for dropping it (for example "vendor kernel reaches 6.18.37"). Today the Neutron mailbox handshake rework is carried this way by every vendor layer that supports i.MX 95.
 - **Scope the patch** to the SoC or machine that has the hardware (for example i.MX 95 only for Neutron) so the same recipe name on another SoC is unaffected.
-- **Coupled changes ship together.** If a userspace bump in `meta-edgefirst` requires a kernel change (the Neutron SDK and its kernel handshake are the current example), every vendor branch that will take the bump needs the kernel change in its vendor layer *before* it is re-pinned. Check this at step 5 of the rollout procedure.
+- **Coupled changes ship together.** If a userspace bump in `meta-edgefirst-imx` requires a kernel change (the Neutron SDK and its kernel handshake are the current example), every vendor branch that will take the bump needs the kernel change in its vendor layer *before* it is re-pinned. Check this at step 5 of the rollout procedure.
 - **Make backports self-contained.** Vendors often omit NXP layers or ship them far out of date, so a backport never requires or depends on a recipe from an NXP layer (meta-freescale-ml, meta-imx-ml and so on): copy what it needs into our recipe and let version precedence win over NXP's copy. Check that every layer stack still parses without the NXP layers it lacks, in particular Torizon for Maivin, which has no `meta-freescale-ml`. Backports go straight to `main` of the layer with no pull request.
 - **Retire carried patches** when the vendor's kernel moves past them. Record each carried patch and its condition for dropping in the vendor layer, so the list can be audited at every rollout.
 
@@ -342,16 +359,16 @@ As of 2026-10-21; update this table whenever a rollout or an NXP BSP upgrade cha
 
 | Item | Owner | NXP wrynose 6.18 | NXP/vendor 6.12 walnascar | Notes |
 |---|---|---|---|---|
-| Neutron dma-buf export (kernel) | `meta-edgefirst` patch | in NXP tree since 6.18.20, do not port | `meta-edgefirst` patch reused by vendors | i.MX 95 only |
-| Neutron namespace import (kernel) | `meta-edgefirst` patch | in NXP tree | `meta-edgefirst` patch | 6.12 syntax unquoted |
-| Neutron mailbox handshake (kernel, for SDK 3.2.x) | `meta-edgefirst` patch for NXP `linux-imx`; each vendor layer for its own kernel | `meta-edgefirst` patch, applied below 6.18.37 (in NXP 6.18.37) | not needed (i.MX 8M Plus only); vendor layer copy where the kernel has a Neutron NPU | version lock with SDK 3.2.x firmware; may move to a future `meta-edgefirst-nxp` |
-| Neutron SDK 3.2.3 target binaries | `EdgeFirstAI/neutron` fork via `meta-edgefirst` | all | all | NXP's own tree carries an older SDK |
+| Neutron dma-buf export (kernel) | `meta-edgefirst-imx` patch | in NXP tree since 6.18.20, do not port | `meta-edgefirst-imx` patch reused by vendors | i.MX 95 only |
+| Neutron namespace import (kernel) | `meta-edgefirst-imx` patch | in NXP tree | `meta-edgefirst-imx` patch | 6.12 syntax unquoted |
+| Neutron mailbox handshake (kernel, for SDK 3.2.x) | `meta-edgefirst-imx` patch, which vendor kernels take through `linux-edgefirst-neutron.inc` | `meta-edgefirst-imx` patch, applied below 6.18.37 (in NXP 6.18.37) | not needed (i.MX 8M Plus only); through `linux-edgefirst-neutron.inc` where the vendor kernel has a Neutron NPU | version lock with SDK 3.2.x firmware |
+| Neutron SDK 3.2.3 target binaries | `EdgeFirstAI/neutron` fork via `meta-edgefirst-imx` | all | all | NXP's own tree carries an older SDK; this branch's `site.conf` prefers NXP's eIQ Neutron 3.3.0 (`PREFERRED_VERSION_neutron`) |
 | tim-vx dma-buf tensor API | `tim-vx-imx` fork | rebase on NXP branch each BSP | same | |
 | VX delegate dma-buf + CameraAdaptor | `tflite-vx-delegate-imx` fork | rebase | same | i.MX 8M Plus |
 | Neutron delegate dma-buf (per-delegate registry) | `tflite-neutron-delegate` fork | rebase; check NXP additions such as cross-process locking | same | i.MX 95 |
-| NNStreamer dma-buf, tensor_filter V2, Ara-2 | `nnstreamer` fork | converge or keep; NXP now ships its own V2 series | NXP branch only for Ara-2 | |
+| NNStreamer dma-buf, tensor_filter V2 | `nnstreamer` fork | converge or keep; NXP now ships its own V2 series | same | the Ara-2 sub-plugin (`nnstreamer-ara2`) is not built |
 | Pseudo openat2 fix | `meta-edgefirst`, walnascar-gated | n/a | yes | vendor layers must not duplicate it |
-| imx95-19x19-evk camera DTB | `meta-edgefirst` kernel bbappend | NXP EVK only | n/a | |
+| imx95-19x19-evk camera DTB | `meta-edgefirst-nxp` kernel bbappend | NXP EVK only | n/a | |
 
 ## Yocto Release Compatibility (Scarthgap + Walnascar + Whinlatter + Wrynose)
 
@@ -502,7 +519,7 @@ The `imx-nnstreamer-examples` recipe installs three binaries to `/opt/edgefirst/
 |--------|-------------|
 | `yolov8n` | Unified EdgeFirst pipeline — detection + segmentation, TFLite (VX/Neutron) + Ara-2 backends |
 | `yolov8n_reference` | NNStreamer reference detection pipeline (standard NXP approach, for benchmarking) |
-| `yolov8n_ara2_reference` | NNStreamer reference detection pipeline with Ara-2 backend (for benchmarking; needs `nnstreamer-ara2`, built only with the Kinara SDK runtime) |
+| `yolov8n_ara2_reference` | NNStreamer reference detection pipeline with Ara-2 backend (for benchmarking); it needs `nnstreamer-ara2`, which is not built, so it is not usable now |
 
 The unified `yolov8n` binary auto-detects:
 - **Backend**: `.dvm` → Ara-2, `.tflite` on imx8mp → VX Delegate, `.tflite` on imx95 → Neutron
@@ -535,10 +552,10 @@ The only exception is if the benchmark's explicit purpose is to measure resource
 
 ### Ara-2 specifics
 
-- With NXP's runtime (default), `rt-sdk-ara2.service` starts itself from a udev rule when the device enumerates — never also enable `ara2.service`. With the Kinara SDK runtime, `systemctl enable --now ara2` must be active before benchmarking
+- `rt-sdk-ara2.service` starts itself from a udev rule when the device enumerates
 - If Ara-2 fails with `DV_MODEL_LOAD_FAILURE code=520`, full power cycle the board (multiple cycles may be needed)
 - The unified `yolov8n` binary auto-selects the Ara-2 backend when given a `.dvm` model — it handles detection and segmentation DVM models
-- The `yolov8n_ara2_reference` binary provides the NNStreamer reference pipeline with per-element timing breakdown; it needs `nnstreamer-ara2`, which is built only with the Kinara SDK runtime (the 6.12 BSP branch)
+- The `yolov8n_ara2_reference` binary needs `nnstreamer-ara2`, which is not built, so it is not usable now
 
 ## Remote Wayland Screenshot Setup
 
@@ -654,14 +671,7 @@ ssh <board> "uname -a && cat /etc/os-release | head -5"
 # Verify EdgeFirst binaries are installed
 ssh <board> "ls -la /opt/edgefirst/"
 
-# Verify Ara240 service (if board has Ara240)
-ssh <board> "systemctl status ara2 --no-pager"
-
-# If ara2 is not active:
-ssh <board> "sudo systemctl enable --now ara2"
 ```
-
-If `ara2.service` fails to start, inform the user — may need board reboot (sometimes 3–5 reboots). Do not attempt to debug this yourself.
 
 ### Test Execution Rules
 
@@ -755,7 +765,7 @@ ssh <board> "/opt/edgefirst/yolov8n_reference \
 
 **Pass criteria:** Exit code 0, timing report printed, no GStreamer errors. Video runs should show detections (>0 det/frame average).
 
-### Phase 3: Ara240 Detection (yolov8n unified + yolov8n_ara2_reference)
+### Phase 3: Ara240 Detection (yolov8n unified)
 
 Test the Ara240 NPU pipeline on both platforms using the unified binary with `.dvm` models:
 
@@ -769,21 +779,11 @@ ssh <board> "/opt/edgefirst/yolov8n \
 ssh <board> "/opt/edgefirst/yolov8n \
     -m models/yolov8n_640x640.dvm \
     -p <platform> -v 853889-hd_1920_1080_25fps.mp4 -n 900 -H" 2>&1 | tee /tmp/qa-ara2-<board>-vid.log
-
-# Ara240 reference — camera (both platforms)
-ssh <board> "/opt/edgefirst/yolov8n_ara2_reference \
-    -m models/yolov8n_640x640.dvm \
-    -p <platform> -n 900 -H" 2>&1 | tee /tmp/qa-ara2ref-<board>-cam.log
-
-# Ara240 reference — video (both platforms)
-ssh <board> "/opt/edgefirst/yolov8n_ara2_reference \
-    -m models/yolov8n_640x640.dvm \
-    -p <platform> -v 853889-hd_1920_1080_25fps.mp4 -n 900 -H" 2>&1 | tee /tmp/qa-ara2ref-<board>-vid.log
 ```
 
 Where `<platform>` is `imx95` or `imx8mp` matching the board.
 
-**Pass criteria:** Same as Phase 2. Additionally, Ara240 EdgeFirst FPS should be significantly higher than reference (expect 2–3× for detection).
+**Pass criteria:** Same as Phase 2.
 
 ### Phase 4: Segmentation (yolov8n unified with segmentation models)
 
@@ -887,10 +887,10 @@ A complete QA run covers tests across 2 boards:
 |-------|----------------|-------|
 | Downloads | 3 command groups | 6 |
 | On-SoC detection (EdgeFirst + reference, camera + video) | 4 | 8 |
-| Ara240 detection (EdgeFirst + reference, camera + video) | 4 | 8 |
+| Ara240 detection (EdgeFirst, camera + video) | 2 | 4 |
 | Segmentation (Ara-2 + TFLite, camera + video) | 5 | 10 |
 | Detection signal (-D flag) | 2 | 4 |
-| **Total** | | **36** |
+| **Total** | | **32** |
 
 If only one board is available, the count halves. All tests for one board can complete in ~30 minutes (tests run ~36 seconds each, plus model load overhead).
 
@@ -898,8 +898,8 @@ If only one board is available, the count halves. All tests for one board can co
 
 To support a new i.MX-based vendor platform:
 
-1. Create a vendor layer repository `meta-edgefirst-<vendor>` (its content only on `main`) holding the vendor-specific image recipe, update/signing integration, kernel bbappends/patches, and workarounds. Keep anything portable in `meta-edgefirst`.
-2. Create a branch named `edgefirst-<vendor>-<bsp-version>` in `EdgeFirstAI/yocto` with a standalone manifest of the same name holding the vendor's projects as published, `meta-edgefirst` and the vendor layer pinned by SHA with `upstream="main"`, and a self-reference project pointing at that branch. Add the setup tooling, README, copilot instructions, and CHANGELOG the branch needs.
+1. Create a vendor layer repository `meta-edgefirst-<vendor>` (its content only on `main`, one layer per silicon family) holding the vendor-specific image recipe, update/signing integration, kernel bbappends/patches, and workarounds. Keep anything portable in `meta-edgefirst` and content shared by i.MX vendors in `meta-edgefirst-imx`.
+2. Create a branch named `edgefirst-<vendor>-<bsp-version>` in `EdgeFirstAI/yocto` with a standalone manifest of the same name holding the vendor's projects as published, the `meta-edgefirst` repositories it uses and the vendor repository pinned by SHA with `upstream="main"`, and a self-reference project pointing at that branch. Add the setup tooling, README, copilot instructions, and CHANGELOG the branch needs.
 3. Users init with: `repo init -b <branch> -m <manifest>.xml`
 4. Add the branch to the index in `main`'s README and to the table in this file.
 5. Add the vendor to the rollout checklist: record how its image is built, where its test boards are, and which owned patches its kernel needs.
