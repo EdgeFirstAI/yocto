@@ -101,7 +101,7 @@
   <project path="sources/meta-edgefirst"
            name="meta-edgefirst"
            remote="edgefirst"
-           revision="7116024c06eeafa87e996b5d24b75e9946ad1c88"
+           revision="92859af32ced05adff9ca07fc9ced99152806549"
            upstream="main"/>
   <project path="sources/meta-edgefirst-imx"
            name="meta-edgefirst-imx"
@@ -111,7 +111,7 @@
   <project path="sources/meta-edgefirst-ezurio"
            name="meta-edgefirst-ezurio"
            remote="edgefirst"
-           revision="916a2326af19482f3a83081664a4a99bc5dcd688"
+           revision="214c66d2946da259b0fc81201c2373d1d6f102e5"
            upstream="main"/>
 
   <!-- Manifest repo self-reference for tooling; not a layer -->
