@@ -7,13 +7,11 @@ For per-package details, see the layer changelogs linked below.
 
 ## [Unreleased]
 
-### Layers
+### Images and builds
 
-- The EdgeFirst recipes come from `meta-edgefirst` (its `foundation`, `zenoh` and `gstreamer` layers), `meta-edgefirst-imx` and `meta-edgefirst-nxp`. `meta-kinara` leaves the manifest and `KINARA_MIRROR` is no longer used.
 - A build directory set up with the previous layer list has to be set up again: `edgefirst-setup` stops with a message when it finds one.
 - The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0.1 with NXP's `uiodma` driver, and every image now installs it with `packagegroup-edgefirst-ara2`.
 - On the i.MX 8M Plus, the image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
-- U-Boot and `mxsldr` are fetched from their GitHub mirrors instead of the denx.de git servers.
 - The EdgeFirst GStreamer elements (`edgefirst-gstreamer`) and the EdgeFirst YOLOv8n examples in `imx-nnstreamer-examples` are not built; the VideoStream GStreamer plugin still is.
 
 ### Builds

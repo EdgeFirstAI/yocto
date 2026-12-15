@@ -513,7 +513,7 @@ Target boards are accessed via hostname defined in the user's SSH config. Always
 
 ### Installed Binaries
 
-The `imx-nnstreamer-examples` recipe installs three binaries to `/opt/edgefirst/`:
+The `imx-nnstreamer-examples` recipe installs three binaries to `/opt/edgefirst/`. While `edgefirst-gstreamer` is not built (`SKIP_RECIPE[edgefirst-gstreamer]` in meta-edgefirst's GStreamer layer), the recipe is skipped and none of them is on the image:
 
 | Binary | Description |
 |--------|-------------|
@@ -643,6 +643,8 @@ kill %1  # stop the pipeline
 When setting up a new board for QA testing, run both the debug.conf and take-screenshot setup commands above. This must be done once per board (persists across reboots but not reflashes).
 
 ## Manual QA Validation
+
+The phases below that run `/opt/edgefirst/yolov8n` or `yolov8n_reference` need the EdgeFirst examples, which are not built while `edgefirst-gstreamer` is not built. Run them only on an image built with `SKIP_RECIPE[edgefirst-gstreamer] = ""` and an `edgefirst-gstreamer` that builds against the pinned edgefirst-hal.
 
 This section defines the QA process for validating the EdgeFirst for i.MX User Manual (`~/wp1/manual/02-quick-start.tex`) against actual hardware. The goal is to ensure every command in the manual can be copy-pasted by a user and succeed without modification.
 
