@@ -97,7 +97,7 @@ fi
 
 # ── Old layout ─────────────────────────────────────────────────────────────
 if [ -e "$CWD/$BUILD_DIR/conf/bblayers.conf" ] && \
-   grep -Eq 'sources/meta-(edgefirst|kinara)/?(["[:space:]\\]|$)' "$CWD/$BUILD_DIR/conf/bblayers.conf"; then
+   grep -v '^[[:space:]]*#' "$CWD/$BUILD_DIR/conf/bblayers.conf" | grep -Eq 'sources/meta-(edgefirst|kinara)/?(["[:space:]\\]|$)'; then
     echo "ERROR: $BUILD_DIR uses the old meta-edgefirst layout. Move $BUILD_DIR/conf aside,"
     echo "run edgefirst-setup again, and copy settings such as EDGEFIRST_CERT_PATH and"
     echo "EDGEFIRST_VERSION over from the old conf/local.conf."
