@@ -7,7 +7,7 @@
 # .swu, EDGEFIRST_CERT_PATH=<EdgeFirst CA directory>.
 #
 # Creates (or re-enters) a build directory through Ezurio's own
-# setup-environment-nxp, then adds meta-edgefirst and meta-edgefirst-ezurio to a new build directory.
+# setup-environment-nxp, then adds the EdgeFirst layers to a new build directory.
 # Ezurio's local.conf and bblayers.conf are otherwise left as published.
 
 edgefirst_root=$(pwd)
@@ -53,7 +53,7 @@ EOF
 
 edgefirst_clean_up() {
     unset edgefirst_root edgefirst_build edgefirst_first_run edgefirst_opt
-    unset edgefirst_arg edgefirst_rc edgefirst_layer
+    unset edgefirst_arg edgefirst_rc edgefirst_layer edgefirst_layers
     unset -f edgefirst_usage edgefirst_list_machines edgefirst_clean_up
 }
 
@@ -81,13 +81,31 @@ if [ ! -e "$edgefirst_root/setup-environment-nxp" ]; then
     return 1
 fi
 
-for edgefirst_layer in meta-edgefirst meta-edgefirst-ezurio; do
+edgefirst_layers="meta-edgefirst/foundation
+meta-edgefirst-imx/imx
+meta-edgefirst-imx/ara2
+meta-edgefirst-ezurio/common
+meta-edgefirst-ezurio/imx"
+
+while IFS= read -r edgefirst_layer; do
     if [ ! -e "$edgefirst_root/sources/$edgefirst_layer/conf/layer.conf" ]; then
         echo "ERROR: sources/$edgefirst_layer not found. Run 'repo sync' first."
         edgefirst_clean_up
         return 1
     fi
-done
+done <<EDGEFIRST_LAYERS
+$edgefirst_layers
+EDGEFIRST_LAYERS
+
+if [ -e "$edgefirst_root/$edgefirst_build/conf/bblayers.conf" ] && \
+   grep -Eq 'sources/meta-edgefirst(-ezurio)?"' "$edgefirst_root/$edgefirst_build/conf/bblayers.conf"; then
+    echo "ERROR: $edgefirst_build uses the old meta-edgefirst layout. Move" \
+         "$edgefirst_build/conf aside, run edgefirst-setup again, and copy" \
+         "settings such as EDGEFIRST_CERT_PATH and EDGEFIRST_VERSION over from" \
+         "the old conf/local.conf."
+    edgefirst_clean_up
+    return 1
+fi
 
 if [ -e "$edgefirst_root/$edgefirst_build/conf/local.conf" ]; then
     edgefirst_first_run=false
@@ -152,11 +170,13 @@ if [ $edgefirst_rc -ne 0 ]; then
 fi
 
 if [ "$edgefirst_first_run" = "true" ]; then
-    # shellcheck disable=SC2016
-    {
-        echo 'BBLAYERS += "${BSPDIR}/sources/meta-edgefirst"'
-        echo 'BBLAYERS += "${BSPDIR}/sources/meta-edgefirst-ezurio"'
-    } >> conf/bblayers.conf
+    while IFS= read -r edgefirst_layer; do
+        # shellcheck disable=SC2016
+        echo 'BBLAYERS += "${BSPDIR}/sources/'"$edgefirst_layer"'"' >> conf/bblayers.conf
+    done <<EDGEFIRST_LAYERS
+$edgefirst_layers
+EDGEFIRST_LAYERS
+    echo 'INHERIT += "rm_work"' >> conf/local.conf
 fi
 
 edgefirst_clean_up

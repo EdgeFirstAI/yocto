@@ -4,8 +4,9 @@
   nitrogen_6.16.0.27.xml manifest in Ezurio/EZ-BSP-Yocto-Release-Packages (EZ BSP
   6.16.0.27, tag SUMMIT-REL-6.16.0.27: NXP 6.12.49-2.2.0, Yocto walnascar 5.2.4).
 
-  Ezurio's projects are kept as published. EdgeFirst adds meta-edgefirst and
-  this repository's self-reference.
+  Ezurio's projects are kept as published. EdgeFirst adds meta-edgefirst,
+  meta-edgefirst-imx, meta-edgefirst-ezurio and this repository's
+  self-reference.
 -->
 <manifest>
 
@@ -100,12 +101,17 @@
   <project path="sources/meta-edgefirst"
            name="meta-edgefirst"
            remote="edgefirst"
-           revision="74c062f68981d5082c1557550347bb0023efe3b5"
+           revision="a8b12df3aac8e820815650d419efb3c5487d4bc4"
+           upstream="main"/>
+  <project path="sources/meta-edgefirst-imx"
+           name="meta-edgefirst-imx"
+           remote="edgefirst"
+           revision="2e0ecf1d6a5adc6c84c4af844a1343af9b8180ef"
            upstream="main"/>
   <project path="sources/meta-edgefirst-ezurio"
            name="meta-edgefirst-ezurio"
            remote="edgefirst"
-           revision="29b544e215d142f647565b9c1a7b1e3e497b59dd"
+           revision="2413cadbabc08b28d5e6f68c44a7afb2abbec72e"
            upstream="main"/>
 
   <!-- Manifest repo self-reference for tooling; not a layer -->
