@@ -98,7 +98,7 @@ $edgefirst_layers
 EDGEFIRST_LAYERS
 
 if [ -e "$edgefirst_root/$edgefirst_build/conf/bblayers.conf" ] && \
-   grep -Eq 'sources/meta-edgefirst(-ezurio)?"' "$edgefirst_root/$edgefirst_build/conf/bblayers.conf"; then
+   grep -Eq 'sources/meta-edgefirst(-ezurio)?/?(["[:space:]\\]|$)' "$edgefirst_root/$edgefirst_build/conf/bblayers.conf"; then
     echo "ERROR: $edgefirst_build uses the old meta-edgefirst layout. Move" \
          "$edgefirst_build/conf aside, run edgefirst-setup again, and copy" \
          "settings such as EDGEFIRST_CERT_PATH and EDGEFIRST_VERSION over from" \
