@@ -54,7 +54,7 @@ The setup script:
 - Requires `MACHINE` on first run — bakes it into `local.conf`
 - Defaults to `fsl-imx-wayland` distro and `package_deb` packaging
 - Installs `bblayers.conf` with all NXP + EdgeFirst layers
-- Stops for a build directory whose `bblayers.conf` still names `sources/meta-edgefirst` or `sources/meta-kinara` directly (the old layout): remove its `conf` directory and run it again
+- Stops for a build directory whose `bblayers.conf` still names `sources/meta-edgefirst` or `sources/meta-kinara` directly (the old layout): move its `conf` directory aside, run it again, and copy settings such as `EDGEFIRST_CERT_PATH` and `EDGEFIRST_VERSION` over from the old `local.conf`
 - Shares `downloads/` and `sstate/` across build directories
 - Prompts for NXP EULA acceptance (one time)
 
