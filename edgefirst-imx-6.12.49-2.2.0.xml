@@ -4,7 +4,8 @@
 
   This is a standalone manifest for NXP i.MX + EdgeFirst layers.
   Project definitions correspond to the NXP imx-6.12.49-2.2.0 BSP release,
-  with EdgeFirst layers (meta-edgefirst, meta-kinara) added on top.
+  with EdgeFirst layers (meta-edgefirst, meta-edgefirst-imx,
+  meta-edgefirst-nxp) added on top.
 
   Users can either use this manifest directly, or add the EdgeFirst layers
   to their own NXP manifest setup.
@@ -83,9 +84,11 @@
   <!-- ================================================================== -->
 
   <project name="meta-edgefirst" remote="edgefirst" path="sources/meta-edgefirst"
-           revision="ccf260e981e72ab477b5246a14d7d35dd34fb48e" upstream="main" />
-  <project name="meta-kinara" remote="edgefirst" path="sources/meta-kinara"
-           revision="4ba0c01279c44dad6688aefac18725530cf2b518" upstream="main" />
+           revision="a8b12df3aac8e820815650d419efb3c5487d4bc4" upstream="main" />
+  <project name="meta-edgefirst-imx" remote="edgefirst" path="sources/meta-edgefirst-imx"
+           revision="2e0ecf1d6a5adc6c84c4af844a1343af9b8180ef" upstream="main" />
+  <project name="meta-edgefirst-nxp" remote="edgefirst" path="sources/meta-edgefirst-nxp"
+           revision="810bbf087ae8a7b68e68f33778a23ad1f25b53b6" upstream="main" />
 
   <!-- Manifest repo self-reference for tooling -->
   <project name="yocto" remote="edgefirst" path="sources/edgefirst-yocto" revision="edgefirst-imx-6.12.49-2.2.0">
