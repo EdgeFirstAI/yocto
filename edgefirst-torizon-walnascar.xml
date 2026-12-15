@@ -6,7 +6,7 @@
   This is a standalone manifest for Torizon + EdgeFirst layers. Project
   definitions are pinned to the same revisions as Toradex's own
   torizon-manifest (walnascar branch) at the time this was captured, with
-  meta-edgefirst and meta-edgefirst-torizon added on top.
+  meta-edgefirst, meta-edgefirst-imx and meta-edgefirst-toradex added on top.
 -->
 <manifest>
 
@@ -51,16 +51,15 @@
   <!-- ============================================================== -->
   <!--  EdgeFirst layers                                              -->
   <!--                                                                -->
-  <!--  meta-edgefirst is the platform-neutral layer shared by every  -->
-  <!--  EdgeFirst BSP; it declares walnascar compatibility. The        -->
-  <!--  Torizon-specific pieces live in meta-edgefirst-torizon.       -->
-  <!--                                                                -->
-  <!--  meta-kinara is intentionally NOT included: it requires a      -->
-  <!--  non-public Ara-2 runtime mirror.                              -->
+  <!--  meta-edgefirst holds the EdgeFirst software, of which this    -->
+  <!--  build uses the foundation layer. meta-edgefirst-imx holds the -->
+  <!--  i.MX content (its imx, freescale and ara2 layers here), and   -->
+  <!--  meta-edgefirst-toradex the Toradex pieces (its imx layer).    -->
   <!-- ============================================================== -->
 
-  <project name="meta-edgefirst" path="layers/meta-edgefirst" remote="edgefirst" revision="74c062f68981d5082c1557550347bb0023efe3b5" upstream="main"/>
-  <project name="meta-edgefirst-torizon" path="layers/meta-edgefirst-torizon" remote="edgefirst" revision="920eec0cc16fe5129edeb43a827a7b490c045e09" upstream="main"/>
+  <project name="meta-edgefirst" path="layers/meta-edgefirst" remote="edgefirst" revision="a8b12df3aac8e820815650d419efb3c5487d4bc4" upstream="main"/>
+  <project name="meta-edgefirst-imx" path="layers/meta-edgefirst-imx" remote="edgefirst" revision="2e0ecf1d6a5adc6c84c4af844a1343af9b8180ef" upstream="main"/>
+  <project name="meta-edgefirst-toradex" path="layers/meta-edgefirst-toradex" remote="edgefirst" revision="de91e191cf1168bee7b7399337cc24329d43743e" upstream="main"/>
 
   <!-- Manifest repo self-reference for tooling, pinned to the torizon  -->
   <!-- branch (not main) so README.md/.github come from this branch.   -->

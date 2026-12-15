@@ -6,10 +6,11 @@ Each vendor branch in that repository is independent and carries only the repo m
 
 This branch is **Torizon with EdgeFirst**, one of the EdgeFirst Yocto products. Releases are versioned `YYYY.MM.PATCH` (for example `2026.10.0`), and a published release is never changed; a fix is the next `PATCH`. All the branches share one set of NPU, GPU, camera and vision-pipeline enablement through [meta-edgefirst](https://github.com/EdgeFirstAI/meta-edgefirst), which is kept current by re-pinning every branch together, and the NXP boards are the reference platform where each new NXP BSP is adopted first.
 
-The manifest tracks Toradex's Torizon OS 7 on the walnascar (Yocto 5.2) release train and adds two layers:
+The manifest tracks Toradex's Torizon OS 7 on the walnascar (Yocto 5.2) release train and adds three EdgeFirst repositories:
 
-- [meta-edgefirst](https://github.com/EdgeFirstAI/meta-edgefirst), the generic EdgeFirst layer shared by every platform.
-- [meta-edgefirst-torizon](https://github.com/EdgeFirstAI/meta-edgefirst-torizon), the Torizon-specific vendor layer.
+- [meta-edgefirst](https://github.com/EdgeFirstAI/meta-edgefirst), the generic EdgeFirst software shared by every platform; this build uses its `foundation` layer.
+- [meta-edgefirst-imx](https://github.com/EdgeFirstAI/meta-edgefirst-imx), the i.MX content shared by every vendor; this build uses its `imx`, `freescale` and `ara2` layers.
+- [meta-edgefirst-toradex](https://github.com/EdgeFirstAI/meta-edgefirst-toradex), the Toradex vendor repository; this build uses its `imx` layer.
 
 ## What is in the image
 
@@ -18,6 +19,7 @@ The Foundation tier, and nothing above it:
 - NPU enablement: the Vivante VX stack on i.MX 8M Plus, and the eIQ Neutron driver and firmware on i.MX 95 (including the dma-buf kernel patches).
 - The TensorFlow Lite delegates: `tensorflow-lite-vx-delegate` and `tensorflow-lite-neutron-delegate`.
 - EdgeFirst HAL and VideoStream, `edgefirst-client` and `edgefirst-profiler`.
+- NXP's Ara-2 NPU runtime 3.0 (`imx-nxp-ara2`, `uiodma`) and the `edgefirst-ara2` Python bindings.
 
 GStreamer pipelines, Zenoh services and ROS 2 integration run as containers on top of Torizon rather than inside the OS image.
 
