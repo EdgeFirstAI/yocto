@@ -5,6 +5,13 @@ Package version tables live in the [meta-edgefirst changelog](https://github.com
 
 ## [Unreleased]
 
+### Images and builds
+
+- Running `setup-edgefirst` again in an existing build directory updates its layer list.
+- The images carry NXP's Ara-2 runtime 3.0 (`imx-nxp-ara2`, `uiodma`) and `edgefirst-ara2`.
+- The kernel release (`uname -r`) no longer ends in a git hash, so out-of-tree modules always match the installed kernel.
+- On the Verdin i.MX 8M Plus, the image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
+
 ## [2026.10.0-rc3] - 2026-10-27
 
 ### Manifest

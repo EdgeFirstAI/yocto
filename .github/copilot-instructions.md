@@ -1,13 +1,13 @@
 # EdgeFirst Yocto — Torizon (agent instructions)
 
 This is the `torizon` branch of `EdgeFirstAI/yocto`.
-It is an orphan branch that holds the repo manifests for building Torizon OS (Toradex's OSTree-based, container-first distro) on Toradex Verdin SoMs with `meta-edgefirst` and `meta-edgefirst-torizon`.
+It is an orphan branch that holds the repo manifests for building Torizon OS (Toradex's OSTree-based, container-first distro) on Toradex Verdin SoMs with the EdgeFirst layers from `meta-edgefirst`, `meta-edgefirst-imx` and `meta-edgefirst-toradex`.
 The other branches of the repository (NXP, Phytec, Ezurio) are independent of this one and share no files, images or tooling with it.
 
 ## Rules
 
 - Always update `README.md` and `.github/copilot-instructions.md` when making changes that affect the project setup, usage instructions, or structure. Documentation must **ALWAYS** be kept up-to-date.
-- **We own everything.** "Bug exists in another repository" is **NEVER** an acceptable conclusion. Yocto gives us access to every repository in the build — meta-edgefirst, meta-edgefirst-torizon, the Torizon kernel, the NPU delegates — and we are totally responsible for addressing **ANY** and **ALL** performance limitations or bugs in any of them.
+- **We own everything.** "Bug exists in another repository" is **NEVER** an acceptable conclusion. Yocto gives us access to every repository in the build — meta-edgefirst, meta-edgefirst-imx, meta-edgefirst-toradex, the Torizon kernel, the NPU delegates — and we are totally responsible for addressing **ANY** and **ALL** performance limitations or bugs in any of them.
 - Markdown files in this repo use no manual line wrapping — write each paragraph and list item as one continuous line and let the renderer soft-wrap it.
 - Sign commits with `-s`.
 
@@ -30,13 +30,14 @@ Users init with `repo init -u https://github.com/EdgeFirstAI/yocto.git -b torizo
 The manifest is standalone and defines every project directly:
 
 1. **Torizon walnascar projects** — every project Toradex's `torizon-manifest` (walnascar branch) pins, at `path="layers/<name>"`. The layout is deliberate: `meta-toradex-torizon`'s `setup-environment` has a `bblayers.conf` template with `${OEROOT}/layers/...` hardcoded. Never move these off their walnascar revisions without re-validating the whole stack; walnascar is the only release train Toradex has released Torizon against, and NXP's newer trains (whinlatter, wrynose) are not compatible with the Toradex layers.
-2. **`meta-edgefirst`** — pinned to a commit on its `main` branch. Its `LAYERSERIES_COMPAT` covers walnascar, and it selects walnascar-specific sources and patches itself.
-3. **`meta-edgefirst-torizon`** — pinned to a commit on `main` of [EdgeFirstAI/meta-edgefirst-torizon](https://github.com/EdgeFirstAI/meta-edgefirst-torizon).
-4. **`yocto`** — self-reference that checks out this branch at `layers/edgefirst-yocto/` and links `.github`, `README.md`, `setup-edgefirst` and `publish-repo.sh` into the top level.
+2. **`meta-edgefirst`** — pinned to a commit on its `main` branch. Its `LAYERSERIES_COMPAT` covers walnascar, and it selects walnascar-specific sources and patches itself. `setup-edgefirst` adds its `foundation` layer.
+3. **`meta-edgefirst-imx`** — pinned to a commit on `main` of [EdgeFirstAI/meta-edgefirst-imx](https://github.com/EdgeFirstAI/meta-edgefirst-imx). `setup-edgefirst` adds its `imx`, `freescale` (the recipes `meta-imx-bsp` and `meta-imx-sdk` would provide) and `ara2` (NXP's Ara-2 runtime 3.0) layers.
+4. **`meta-edgefirst-toradex`** — pinned to a commit on `main` of [EdgeFirstAI/meta-edgefirst-toradex](https://github.com/EdgeFirstAI/meta-edgefirst-toradex). `setup-edgefirst` adds its `imx` layer.
+5. **`yocto`** — self-reference that checks out this branch at `layers/edgefirst-yocto/` and links `.github`, `README.md`, `setup-edgefirst` and `publish-repo.sh` into the top level.
 
-To update the EdgeFirst layers, fetch the latest `main` of both repositories, build and verify both machines, then bump the two `revision` attributes in the manifest. Push layer commits before pinning them, since the manifest must only reference commits that exist on GitHub.
+To update the EdgeFirst layers, fetch the latest `main` of the three repositories, build and verify both machines, then bump their `revision` attributes in the manifest. Push layer commits before pinning them, since the manifest must only reference commits that exist on GitHub.
 
-`meta-kinara` is intentionally absent because it needs a non-public Ara-2 runtime mirror. `meta-edgefirst-torizon/conf/layer.conf` removes the `ara2` package config that `meta-edgefirst` otherwise enables.
+Ara-2 uses NXP's runtime 3.0 from `meta-edgefirst-imx/ara2`; the EdgeFirst NNStreamer fork is built without its Ara-2 sub-plugin, and `meta-edgefirst-toradex/imx/conf/layer.conf` removes `nnstreamer-ara2` from NXP's ML packagegroup.
 
 ## Working Tree (after `repo sync`)
 
@@ -47,8 +48,9 @@ setup-environment → layers/meta-toradex-torizon/scripts/setup-environment
 setup-edgefirst → layers/edgefirst-yocto/scripts/setup-edgefirst
 layers/
   edgefirst-yocto/          # This branch of EdgeFirstAI/yocto
-  meta-edgefirst/           # Generic EdgeFirst layer
-  meta-edgefirst-torizon/   # Torizon vendor layer
+  meta-edgefirst/           # Generic EdgeFirst layers
+  meta-edgefirst-imx/       # Shared i.MX layers
+  meta-edgefirst-toradex/   # Toradex vendor layers
   meta-toradex-torizon/     # Torizon distro layer
   openembedded-core/        # includes bitbake/
   ...                       # Other Toradex/OE walnascar layers
@@ -70,7 +72,7 @@ MACHINE=verdin-imx8mp source setup-edgefirst build-verdin-imx8mp
 bitbake torizon-edgefirst
 ```
 
-Toradex's `bblayers.conf` template has an `EXTRALAYERS ?= ""` hook that cannot be set from outside, and its checksum logic regenerates the file whenever `MACHINE`, `DISTRO`, `EULA` or its own scripts change. `setup-edgefirst` therefore defaults `DISTRO=torizon` and `EULA=1`, runs `setup-environment`, and re-adds `meta-edgefirst` and `meta-edgefirst-torizon` with `bitbake-layers add-layer` on every run. It also appends a `BBMASK` block to `conf/local.conf`, because the Torizon `local.conf` template resets `BBMASK` and a layer cannot set it. Everything else the build needs lives in `meta-edgefirst-torizon/conf/layer.conf`, so a build directory needs no hand-edited configuration.
+Toradex's `bblayers.conf` template has an `EXTRALAYERS ?= ""` hook that cannot be set from outside, and its checksum logic regenerates the file whenever `MACHINE`, `DISTRO`, `EULA` or its own scripts change. `setup-edgefirst` therefore defaults `DISTRO=torizon` and `EULA=1`, runs `setup-environment`, and re-adds the EdgeFirst layers (`meta-edgefirst/foundation`, `meta-edgefirst-imx/imx`, `/freescale` and `/ara2`, `meta-edgefirst-toradex/imx`) with `bitbake-layers add-layer` on every run. It drops the `meta-edgefirst` and `meta-edgefirst-torizon` lines a build directory from before the layer split still names. Everything else the build needs lives in `meta-edgefirst-toradex/imx/conf/layer.conf`, so a build directory needs no hand-edited configuration.
 
 Point `DL_DIR` and `SSTATE_DIR` at shared locations in `conf/site.conf` to avoid refetching and rebuilding across build directories.
 
@@ -156,27 +158,31 @@ If you are asked to add a perception service, a GStreamer pipeline package or RO
 
 ### [meta-edgefirst](https://github.com/EdgeFirstAI/meta-edgefirst)
 
-Generic and shared by every EdgeFirst platform. Anything that is not specific to Torizon or Toradex belongs there, not in the vendor layer.
+Generic and shared by every EdgeFirst platform. Anything that is not specific to a SoC family or to Toradex belongs there.
 
-### [meta-edgefirst-torizon](https://github.com/EdgeFirstAI/meta-edgefirst-torizon)
+### [meta-edgefirst-imx](https://github.com/EdgeFirstAI/meta-edgefirst-imx)
 
-Everything specific to Torizon on Verdin:
+Shared by every vendor's i.MX BSP: the Neutron runtime and kernel patches, the NPU delegate and NNStreamer forks, the i.MX blocks of the capability groups, the `tim-vx` unpack fix, the Neutron udev rule, and in `freescale/` the Vivante 6.4.11.p4.2, `libcamera` 0.5.2 i.MX and NEO IPA recipes this build takes from `meta-imx-bsp` and `meta-imx-sdk` releases.
+
+### [meta-edgefirst-toradex](https://github.com/EdgeFirstAI/meta-edgefirst-toradex)
+
+Everything specific to Torizon on Verdin, in its `imx` layer:
 
 - `packagegroup-edgefirst-torizon`, installed into `torizon-edgefirst`.
-- `linux-toradex-imx_%.bbappend`, which applies `meta-edgefirst`'s Neutron dma-buf patches to Toradex's kernel recipe (`meta-edgefirst`'s `linux-imx` bbappend never matches it). The patches are read from the `meta-edgefirst` checkout.
+- `linux-toradex-imx_%.bbappend`, which takes the Neutron patches from `meta-edgefirst-imx` with `require recipes-kernel/linux/linux-edgefirst-neutron.inc` and interleaves them with Toradex's own Neutron driver patches on `verdin-imx95`.
 - `device-tree-overlays-imx_%.bbappend`, which builds `verdin-imx95_efpi-npu-dma-512m_overlay.dtbo` (the `/reserved-memory/npu-dma` Neutron pool, 128 MiB to 512 MiB) and appends it to `TEZI_EXTERNAL_KERNEL_DEVICETREE_BOOT` for `verdin-imx95`. After a reboot `/proc/device-tree/reserved-memory/npu-dma/size` reads `00 00 00 00 20 00 00 00`. The i.MX 8M Plus has no dedicated NPU pool; its VX NPU allocates from the shared `linux,cma` region.
-- `meta-edgefirst` builds the VX and Neutron TensorFlow Lite delegates from the rolling `edgefirst` branches of their forks on every Yocto series, so this layer carries no delegate overrides. Bump the pin on `meta-edgefirst` when those branches advance.
-- Kernel revision pins that carry the Verdin device trees, the `tim-vx` and `aktualizr-torizon` build fixes, and the settings that remove dependencies on layers this build does not carry.
+- `meta-edgefirst-imx` builds the VX and Neutron TensorFlow Lite delegates from the rolling `edgefirst` branches of their forks on every Yocto series, so this layer carries no delegate overrides. Bump the pin on `meta-edgefirst-imx` when those branches advance.
+- Kernel revision pins that carry the Verdin device trees, the `aktualizr-torizon` build fix, the p4.2 GPU stack selection, and the settings that remove dependencies on layers this build does not carry.
 
-When porting a `meta-edgefirst` hardware patch to Torizon, check whether it targets `linux-imx`, which needs retargeting onto `linux-toradex-imx`. The NPU delegate recipes keep their upstream names on Torizon, so `meta-edgefirst`'s bbappends on them apply unchanged.
+A `meta-edgefirst-imx` kernel patch reaches `linux-toradex-imx` through `EDGEFIRST_NEUTRON_PATCHES`; other `linux-imx` patches need retargeting. The NPU delegate recipes keep their upstream names on Torizon, so `meta-edgefirst-imx`'s bbappends on them apply unchanged.
 
 ## Yocto Release Compatibility
 
-`meta-edgefirst` declares `LAYERSERIES_COMPAT` for scarthgap, walnascar, whinlatter and wrynose. Do not bump the manifest to a `meta-edgefirst` commit that drops walnascar, and do not move the Torizon projects off their pinned revisions without re-validating the whole stack.
+`meta-edgefirst` declares `LAYERSERIES_COMPAT` for scarthgap, walnascar, whinlatter and wrynose, and `meta-edgefirst-imx` for scarthgap, walnascar and wrynose. Do not bump the manifest to a commit of either that drops walnascar, and do not move the Torizon projects off their pinned revisions without re-validating the whole stack.
 
 ## The EdgeFirst Yocto Family
 
-This branch is one of a family of detached branches of `EdgeFirstAI/yocto`, one per platform and BSP, with no shared history. `main` is an index. The NXP branches are the reference integration; the full rollout procedure, the NXP BSP upgrade procedure and the table of owned patches live in `.github/copilot-instructions.md` on the `edgefirst-imx-6.18.20-2.0.0` branch, and apply to every branch.
+This branch is one of a family of detached branches of `EdgeFirstAI/yocto`, one per platform and BSP, with no shared history. `main` is an index. The NXP branches are the reference integration; the full rollout procedure, the NXP BSP upgrade procedure and the table of owned patches live in `.github/copilot-instructions.md` on the `edgefirst-imx-6.18.54-2.2.0` branch, and apply to every branch.
 
 The family exists so that every vendor platform gets the latest NPU, GPU, camera and vision-pipeline enablement the EdgeFirst stack needs, even when the vendor's BSP lags NXP, and so that every vendor platform gets the latest EdgeFirst stack integrated and tested on it. NXP publishes a BSP quarterly; we adopt it on the NXP FRDM/EVK branches first and then backport what each vendor BSP still needs.
 
@@ -184,8 +190,10 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 
 | Branch | Platform | BSP | Use for |
 |---|---|---|---|
-| `edgefirst-imx-6.18.20-2.0.0` | NXP i.MX EVK/FRDM | NXP 6.18.20-2.0.0 (wrynose) | i.MX 95, and i.MX 8M Plus without Ara-2 |
+| `edgefirst-imx-6.18.54-2.2.0` | NXP i.MX EVK/FRDM | NXP 6.18.54-2.2.0 (wrynose) | i.MX 95, and i.MX 8M Plus without Ara-2 |
+| `edgefirst-imx-6.18.37-2.1.0` | NXP i.MX EVK/FRDM | NXP 6.18.37-2.1.0 (wrynose) | The previous NXP BSP release |
 | `edgefirst-imx-6.12.49-2.2.0` | NXP i.MX EVK/FRDM | NXP 6.12.49-2.2.0 (walnascar) | i.MX 8M Plus with the Ara-2 NPU |
+| `edgefirst-imx-6.18.20-2.0.0` | NXP i.MX EVK/FRDM | NXP 6.18.20-2.0.0 (wrynose) | Frozen: not re-pinned |
 | `torizon` | Toradex Verdin (**this branch**) | Torizon OS (walnascar) | Verdin i.MX 8M Plus, Verdin i.MX 95 |
 | `edgefirst-phytec-imx95-PD26.1.y` | PHYTEC phyBOARD-Libra | PHYTEC PD26.1.y on NXP 6.18.20 (wrynose) | phyFLEX-i.MX 95 |
 | `edgefirst-phytec-imx8mp-PD26.1.y` | PHYTEC phyBOARD-Pollux/Libra | PHYTEC PD26.1.y on NXP 6.12.49 (walnascar) | phyCORE/phyFLEX-i.MX 8M Plus |
@@ -193,19 +201,19 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 
 ### Where things belong
 
-- Anything portable across BSPs (EdgeFirst packages, HAL, services, NPU delegates and runtimes, packagegroups, kernel patches needed by any NXP-kernel BSP) lives in `meta-edgefirst` on `main`, gated by overrides so it applies only where it is needed.
-- Anything specific to one vendor's BSP (image, update and signing integration, vendor kernel patches, device-tree overlays, workarounds) lives in `meta-edgefirst-<vendor>` on `main`.
+- EdgeFirst software that is the same on every SoC (packages, HAL, services, packagegroups) lives in `meta-edgefirst` on `main`. Content for one SoC family that every vendor shares (NPU delegates and runtimes, the Neutron kernel patches, capability group contents) lives in that family's repository on `main`, such as `meta-edgefirst-imx` or `meta-edgefirst-mediatek`.
+- Anything specific to one vendor's BSP (image, update and signing integration, vendor kernel patches, device-tree overlays, workarounds) lives in `meta-edgefirst-<vendor>` on `main`, in the layer for that SoC family.
 - Which commits a BSP builds, the vendor's own project pins and the setup tooling live in the vendor's branch of `EdgeFirstAI/yocto`.
 - The layers live only on `main`; there are no per-release layer branches.
 
 ### Backports
 
-Vendors often omit NXP layers or ship them far out of date, so a backport must be self-contained: it never requires or depends on a recipe from an NXP layer, and it relies on version precedence rather than layer presence to win over NXP's copy. Backports go straight to `main` of the layer, with no pull request, and are then rolled out by re-pinning every branch. A patch shared by several kernels stays in `meta-edgefirst`; where a vendor kernel diverges the vendor layer carries its own copy with a recorded condition for dropping it. Coupled changes ship together: if a userspace bump needs a kernel change, every vendor branch that takes the bump needs the kernel change first.
+Vendors often omit NXP layers or ship them far out of date, so a backport must be self-contained: it never requires or depends on a recipe from an NXP layer, and it relies on version precedence rather than layer presence to win over NXP's copy. Backports go straight to `main` of the layer, with no pull request, and are then rolled out by re-pinning every branch. A patch shared by several kernels lives in the SoC family's repository, such as `meta-edgefirst-imx`; where a vendor kernel diverges the vendor layer carries its own copy with a recorded condition for dropping it. Coupled changes ship together: if a userspace bump needs a kernel change, every vendor branch that takes the bump needs the kernel change first.
 
 ### Rolling out a layer change
 
 1. Land the change on `main` of the layer, and make sure a layer builds without any NXP layer the target BSP lacks (the Torizon for Maivin stack has no `meta-freescale-ml`).
-2. Re-pin `meta-edgefirst` (and each changed vendor layer) in every branch's manifest to the new full SHA, keeping `upstream="main"`. Re-pin the two NXP branches and `meta-kinara` together.
+2. Re-pin `meta-edgefirst`, the SoC family repositories (`meta-edgefirst-imx`, `meta-edgefirst-nxp`) and each changed vendor layer in the manifest of every branch except the frozen `edgefirst-imx-6.18.20-2.0.0` to the new full SHA, keeping `upstream="main"`.
 3. Parse every machine of every branch in a synced workspace, build at least one machine per SoC family, and test on that vendor's hardware where runtime behaviour changed.
 4. Commit each re-pin with a signed commit, and report per branch the old and new pin, what was parsed, built and booted, and what was not tested.
 
