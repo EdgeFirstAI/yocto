@@ -7,6 +7,17 @@ For per-package details, see the layer changelogs linked below.
 
 ## [Unreleased]
 
+### Images and builds
+
+- A build directory set up with the previous layer list has to be set up again: `edgefirst-setup` stops with a message when it finds one.
+- The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0 with NXP's `uiodma` driver, and every image now installs it with `packagegroup-edgefirst-ara2`.
+- On the i.MX 8M Plus, the image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
+- The EdgeFirst GStreamer elements (`edgefirst-gstreamer`) and the EdgeFirst YOLOv8n examples in `imx-nnstreamer-examples` are not built; the VideoStream GStreamer plugin still is.
+
+### Builds
+
+- New build directories inherit `rm_work`, which removes each recipe's work directory once it has built.
+
 ### Updating boards
 
 - Boards running these images update themselves with `apt` from a signed package feed at repo.edgefirst.ai, kernel and device trees included: `apt update`, `apt full-upgrade`, reboot, `apt autoremove`.

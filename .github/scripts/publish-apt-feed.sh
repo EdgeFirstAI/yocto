@@ -66,8 +66,12 @@ CONFIG_DEB="$(ls -t "$DEB_DIR"/*/edgefirst-apt-config_*.deb 2>/dev/null | head -
 
 SOURCES="$(dpkg-deb --fsys-tarfile "$CONFIG_DEB" | tar -xO ./etc/apt/sources.list.d/edgefirst.list)"
 # deb [signed-by=...] https://repo.edgefirst.ai/nxp/<release>/<bsp>/<machine>/<arch> ./
-mapfile -t TARGETS < <(awk '{print $3}' <<<"$SOURCES" | sed 's#^.*/nxp/##')
+mapfile -t TARGETS < <(awk '{print $3}' <<<"$SOURCES" | sed -E 's#^.*/nxp/##;t;s#^[a-z]+://[^/]+/##')
 [ "${#TARGETS[@]}" -gt 0 ] || { echo "no feed entries in $CONFIG_DEB" >&2; exit 1; }
+if [ "$UPLOAD" -eq 1 ] && awk '{print $3}' <<<"$SOURCES" | grep -qv "/nxp/"; then
+    echo "--upload publishes to $BUCKET; the feed URIs in $CONFIG_DEB must contain /nxp/" >&2
+    exit 1
+fi
 RELEASE="${TARGETS[0]%%/*}"
 BSP="${TARGETS[0]#*/}"; BSP="${BSP%%/*}"
 MACHINE="${TARGETS[0]#*/*/}"; MACHINE="${MACHINE%%/*}"
