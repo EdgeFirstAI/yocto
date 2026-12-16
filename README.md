@@ -40,11 +40,15 @@ source sources/poky/oe-init-build-env
 bitbake phytec-headless-image
 ```
 
-`tools/init` regenerates `build/conf/bblayers.conf` from the manifest, including meta-edgefirst, so do not add layers to it by hand. Its scripts run `python`; on hosts without one, put a `python` → `python3` link on `PATH` first, or it fails without reporting it. Set `ACCEPT_FSL_EULA = "1"` in `build/conf/local.conf` before building, and add EdgeFirst packages to the image there, for example:
+`tools/init` writes `build/conf/bblayers.conf` from the manifest, including the EdgeFirst layers (`meta-edgefirst/foundation`, `meta-edgefirst-imx/imx` and `/ara2`, `meta-edgefirst-phytec/imx`), so do not add layers to it by hand. Its scripts run `python`; on hosts without one, put a `python` → `python3` link on `PATH` first, or it fails without reporting it. Set `ACCEPT_FSL_EULA = "1"` in `build/conf/local.conf` before building, along with `INHERIT += "rm_work"`, which removes each recipe's work directory once it has built and keeps `tmp` small without affecting the shared sstate cache, and add EdgeFirst packages to the image there, for example:
 
 ```
+ACCEPT_FSL_EULA = "1"
+INHERIT += "rm_work"
 IMAGE_INSTALL:append = " packagegroup-edgefirst"
 ```
+
+In an existing build directory set up before the EdgeFirst layers were split, delete `build/conf/bblayers.conf` and run `./tools/init` again: it appends to that file rather than replacing the old layer entries, and it leaves `local.conf` as it is.
 
 Walnascar's pseudo cannot handle host `tar` 1.35 (Ubuntu 24.04), which uses `openat2()`; meta-edgefirst moves pseudo to 1.9.8 on walnascar, so no extra host-fix layer is needed.
 

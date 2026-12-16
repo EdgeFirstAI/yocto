@@ -4,7 +4,18 @@ All notable user-visible changes to this branch are documented here. For per-pac
 
 ## [Unreleased]
 
-- meta-kinara moves to the revision carrying the NXP Ara-2 proxy fix. The change applies to NXP's `rt-sdk-ara2` packaging only, which this line does not use, so the images are unaffected.
+### Images and builds
+
+- The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0 with NXP's `uiodma` driver, replacing Kinara's 1.2.1.
+- The image installs `cl_viv_vx_ext.h`, which OpenVX needs to build its EVIS kernels at run time.
+- An existing build directory needs a new `bblayers.conf`: delete `build/conf/bblayers.conf` and run `./tools/init` again, which keeps `local.conf`.
+
+### Builds
+
+- The README's `local.conf` settings add `INHERIT += "rm_work"`, which removes each recipe's work directory once it has built.
+
+### Packages
+
 - `edgefirst-client` moves to 2.20.0 and `edgefirst-profiler` to 1.20.1.
 
 ## [2026.10.0-rc4] - 2026-10-24
