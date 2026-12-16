@@ -4,6 +4,16 @@ All notable user-visible changes to this branch are documented here. For per-pac
 
 ## [Unreleased]
 
+### Images and builds
+
+- A build directory set up with the previous layer list has to be set up again: `edgefirst-setup` stops with a message when it finds one.
+- The images carry NXP's Ara-2 runtime 3.0 and `edgefirst-ara2`, which bring Python 3 onto the image.
+- On the i.MX 8M Plus, the image uses the `galcore` GPU driver built into the kernel and no longer carries a second copy as a module.
+
+### Builds
+
+- `edgefirst-setup` adds `INHERIT += "rm_work"` to a new build directory's `local.conf`, which removes each recipe's work directory once it has built.
+
 ### NPU
 
 - Compiling a model from several threads at the same time no longer fails on the Vivante NPU.
