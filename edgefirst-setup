@@ -1,0 +1,186 @@
+#!/bin/bash
+# EdgeFirst Yocto Build Environment Setup for the Ezurio Tungsten700 SMARC
+#
+# Usage: MACHINE=<machine> [DISTRO=<distro>] . edgefirst-setup [-b build-dir]
+#
+# Release builds also set EDGEFIRST_VERSION=YYYY.MM.PATCH and, to sign the
+# .swu, EDGEFIRST_CERT_PATH=<EdgeFirst CA directory>. DL_DIR and SSTATE_DIR,
+# when set, select the download and shared-state caches.
+#
+# Creates (or re-enters) a build directory through Ezurio's own
+# setup-environment-mtk, then adds the EdgeFirst layers to a new build directory.
+# Ezurio's local.conf and bblayers.conf are otherwise left as published.
+
+edgefirst_root=$(pwd)
+
+edgefirst_list_machines() {
+    cat <<EOF
+Supported machines:
+  mt8390-tungsten-smarc       Tungsten700 SMARC, MediaTek Genio 700
+EOF
+}
+
+edgefirst_usage() {
+    cat <<EOF
+
+Usage: MACHINE=<machine> [DISTRO=<distro>] . edgefirst-setup [-b build-dir]
+
+  -b build-dir      Build directory (default: build)
+  -h, --help        Show this help
+  --list-machines   List supported machines
+
+MACHINE is required when creating a new build directory and is baked into
+local.conf. DISTRO defaults to summitsom-wayland, which enables the OpenGL ES
+and EGL userspace. Re-entering an existing build directory needs neither.
+DL_DIR and SSTATE_DIR select the download and shared-state caches.
+
+Environment, read on every run (not only when creating a build directory):
+
+  EDGEFIRST_VERSION    Release version as YYYY.MM.PATCH, or YYYY.MM.PATCH~rcN
+                       for a release candidate. Names the images (-rcN in file
+                       names) and sets os-release. Unset builds are development
+                       builds named by build time.
+  EDGEFIRST_CERT_PATH  EdgeFirst CA directory. When set the .swu is signed and
+                       the image trusts the EdgeFirst root; when unset the
+                       image is unsigned. Required with EDGEFIRST_VERSION.
+  EDGEFIRST_SIGNING_CERT_PATH, EDGEFIRST_SIGNING_VENDOR, EDGEFIRST_SIGNING_LEAF
+                       Optional. Take the signing material from another CA
+                       directory, vendor or leaf than the trusted one, for a
+                       package that migrates devices or rotates the leaf.
+
+EOF
+    edgefirst_list_machines
+}
+
+edgefirst_clean_up() {
+    unset edgefirst_root edgefirst_build edgefirst_first_run edgefirst_opt
+    unset edgefirst_arg edgefirst_rc edgefirst_layer edgefirst_layers
+    unset -f edgefirst_usage edgefirst_list_machines edgefirst_clean_up
+}
+
+for edgefirst_arg do
+    case $edgefirst_arg in
+        --list-machines) edgefirst_list_machines; edgefirst_clean_up; return 0 ;;
+        --help) edgefirst_usage; edgefirst_clean_up; return 0 ;;
+    esac
+done
+
+edgefirst_build="build"
+OPTIND=1
+while getopts "b:h" edgefirst_opt; do
+    case $edgefirst_opt in
+        b) edgefirst_build="$OPTARG" ;;
+        h) edgefirst_usage; edgefirst_clean_up; return 0 ;;
+        *) edgefirst_clean_up; return 1 ;;
+    esac
+done
+
+if [ ! -e "$edgefirst_root/setup-environment-mtk" ]; then
+    echo "ERROR: setup-environment-mtk not found. Run 'repo sync' and source this" \
+         "script from the workspace root."
+    edgefirst_clean_up
+    return 1
+fi
+
+edgefirst_layers="meta-edgefirst/foundation
+meta-edgefirst-mediatek/mediatek
+meta-edgefirst-ezurio/common
+meta-edgefirst-ezurio/mediatek"
+
+while IFS= read -r edgefirst_layer; do
+    if [ ! -e "$edgefirst_root/sources/$edgefirst_layer/conf/layer.conf" ]; then
+        echo "ERROR: sources/$edgefirst_layer not found. Run 'repo sync' first."
+        edgefirst_clean_up
+        return 1
+    fi
+done <<EDGEFIRST_LAYERS
+$edgefirst_layers
+EDGEFIRST_LAYERS
+
+if [ -e "$edgefirst_root/$edgefirst_build/conf/bblayers.conf" ] && \
+   grep -v '^[[:space:]]*#' "$edgefirst_root/$edgefirst_build/conf/bblayers.conf" | grep -Eq 'sources/meta-edgefirst(-ezurio)?/?(["[:space:]\\]|$)'; then
+    echo "ERROR: $edgefirst_build uses the old meta-edgefirst layout. Move" \
+         "$edgefirst_build/conf aside, run edgefirst-setup again, and copy" \
+         "settings such as EDGEFIRST_CERT_PATH and EDGEFIRST_VERSION over from" \
+         "the old conf/local.conf."
+    edgefirst_clean_up
+    return 1
+fi
+
+if [ -e "$edgefirst_root/$edgefirst_build/conf/local.conf" ]; then
+    edgefirst_first_run=false
+else
+    edgefirst_first_run=true
+    if [ -z "${MACHINE:-}" ]; then
+        echo
+        echo "ERROR: MACHINE is required when creating a new build directory."
+        echo
+        edgefirst_list_machines
+        edgefirst_clean_up
+        return 1
+    fi
+    export DISTRO="${DISTRO:-summitsom-wayland}"
+fi
+
+if [ -n "${EDGEFIRST_RELEASE:-}" ]; then
+    echo "ERROR: EDGEFIRST_RELEASE is now EDGEFIRST_VERSION; EDGEFIRST_RELEASE names the quarterly YYYY.MM release."
+    edgefirst_clean_up
+    return 1
+fi
+
+if [ -n "${EDGEFIRST_VERSION:-}" ]; then
+    case $EDGEFIRST_VERSION in
+        [0-9][0-9][0-9][0-9].[0-9][0-9].[0-9]|[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]|\
+        [0-9][0-9][0-9][0-9].[0-9][0-9].[0-9]~rc[0-9]|[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9]~rc[0-9][0-9]|\
+        [0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]~rc[0-9]|[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]~rc[0-9][0-9]) ;;
+        *)
+            echo "ERROR: EDGEFIRST_VERSION must be YYYY.MM.PATCH or YYYY.MM.PATCH~rcN, for example 2026.10.0."
+            edgefirst_clean_up
+            return 1
+            ;;
+    esac
+    # Ezurio's script turns VERSION into the image suffix and SUMMIT_VERSION.
+    # A release candidate is ~rcN in the version and -rcN in file names.
+    export VERSION="${EDGEFIRST_VERSION/\~/-}"
+    if [ -z "${EDGEFIRST_CERT_PATH:-}" ]; then
+        echo "ERROR: a release build needs EDGEFIRST_CERT_PATH so the .swu is signed and the image trusts the EdgeFirst root."
+        edgefirst_clean_up
+        return 1
+    fi
+    export EDGEFIRST_VERSION
+fi
+
+if [ -n "${EDGEFIRST_CERT_PATH:-}" ]; then
+    if [ ! -f "$EDGEFIRST_CERT_PATH/root/edgefirst-root.crt.pem" ]; then
+        echo "ERROR: EDGEFIRST_CERT_PATH has no root/edgefirst-root.crt.pem: $EDGEFIRST_CERT_PATH"
+        edgefirst_clean_up
+        return 1
+    fi
+    export EDGEFIRST_CERT_PATH
+fi
+export BB_ENV_PASSTHROUGH_ADDITIONS="${BB_ENV_PASSTHROUGH_ADDITIONS:-} EDGEFIRST_VERSION EDGEFIRST_CERT_PATH EDGEFIRST_SIGNING_CERT_PATH EDGEFIRST_SIGNING_VENDOR EDGEFIRST_SIGNING_LEAF"
+
+# Ezurio's script sets DL_DIR from BR2_DL_DIR.
+if [ -n "${DL_DIR:-}" ] && [ -z "${BR2_DL_DIR:-}" ]; then
+    export BR2_DL_DIR="$DL_DIR"
+fi
+# shellcheck source=/dev/null
+. "$edgefirst_root/setup-environment-mtk" "$edgefirst_build"
+edgefirst_rc=$?
+if [ $edgefirst_rc -ne 0 ]; then
+    edgefirst_clean_up
+    return "$edgefirst_rc"
+fi
+
+if [ "$edgefirst_first_run" = "true" ]; then
+    [ -n "$(tail -c 1 conf/bblayers.conf)" ] && echo >> conf/bblayers.conf
+    while IFS= read -r edgefirst_layer; do
+        # shellcheck disable=SC2016
+        echo 'BBLAYERS += "${BSPDIR}/sources/'"$edgefirst_layer"'"' >> conf/bblayers.conf
+    done <<EDGEFIRST_LAYERS
+$edgefirst_layers
+EDGEFIRST_LAYERS
+    echo 'INHERIT += "rm_work"' >> conf/local.conf
+fi
+
+edgefirst_clean_up
