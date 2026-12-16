@@ -4,6 +4,18 @@ All notable user-visible changes to this branch are documented here. For per-pac
 
 ## [Unreleased]
 
+### Images and builds
+
+- The Ara-2 runtime is NXP's `imx-nxp-ara2` 3.0 with NXP's `uiodma` driver, replacing NXP's `rt-sdk-ara2` 2.1.1 from meta-imx-ml.
+- The kernel fixes a race in the Neutron remoteproc probe that could dereference a null pointer.
+- An existing build directory needs a new `bblayers.conf`: delete `build/conf/bblayers.conf` and run `./tools/init` again, which keeps `local.conf`.
+
+### Builds
+
+- The README's `local.conf` settings add `INHERIT += "rm_work"`, which removes each recipe's work directory once it has built.
+
+### Packages
+
 - `edgefirst-client` moves to 2.20.0 and `edgefirst-profiler` to 1.20.1.
 
 ## [2026.10.0-rc5] - 2026-10-27

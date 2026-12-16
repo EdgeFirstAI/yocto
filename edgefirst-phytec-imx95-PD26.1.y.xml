@@ -3,11 +3,11 @@
   EdgeFirst manifest for PHYTEC i.MX 95 boards, based on PHYTEC's
   BSP-Yocto-NXP-i.MX95-PD26.1.y manifest (NXP 6.18.20-2.0.0, Yocto wrynose).
 
-  PHYTEC's projects are kept as published. EdgeFirst adds meta-edgefirst, the
-  PHYTEC vendor layer meta-edgefirst-phytec, meta-kinara for the Ara-2
-  accelerator, and this repository's
+  PHYTEC's projects are kept as published. EdgeFirst adds meta-edgefirst (its
+  foundation layer), meta-edgefirst-imx (its imx and ara2 layers), the PHYTEC
+  vendor layer meta-edgefirst-phytec (its imx layer), and this repository's
   self-reference. tools/init adds every <project> here to BBLAYERS unless it
-  carries <ignorebaselayer/>.
+  carries <ignorebaselayer/>, and each <sublayer> of a project that has one.
 -->
 <manifest>
 	<phytec pdn="PD26.1.y" release_uid="BSP-Yocto-NXP-i.MX95-PD26.1.y" soc="iMX95" supported_builds="
@@ -105,9 +105,19 @@
 	<project name="meta-qt6-phytec" path="sources/meta-qt6-phytec"/>
 
 	<!-- EdgeFirst layers -->
-	<project name="meta-edgefirst" path="sources/meta-edgefirst" remote="edgefirst" revision="4d3f393fc7b874957b8f25b60d9c9ca68bfcaa86" upstream="main"/>
-	<project name="meta-edgefirst-phytec" path="sources/meta-edgefirst-phytec" remote="edgefirst" revision="884b453f649e0ad19aaea75a0ee61b7e8719ff2f" upstream="main"/>
-	<project name="meta-kinara" path="sources/meta-kinara" remote="edgefirst" revision="2276d493facf61235b602af2f39603e85606deab" upstream="phytec"/>
+	<project name="meta-edgefirst" path="sources/meta-edgefirst" remote="edgefirst" revision="92859af32ced05adff9ca07fc9ced99152806549" upstream="main">
+		<ignorebaselayer/>
+		<sublayer path="foundation"/>
+	</project>
+	<project name="meta-edgefirst-imx" path="sources/meta-edgefirst-imx" remote="edgefirst" revision="2e0ecf1d6a5adc6c84c4af844a1343af9b8180ef" upstream="main">
+		<ignorebaselayer/>
+		<sublayer path="imx"/>
+		<sublayer path="ara2"/>
+	</project>
+	<project name="meta-edgefirst-phytec" path="sources/meta-edgefirst-phytec" remote="edgefirst" revision="35b1a749a8c6961628860f86a8476359ccdea263" upstream="main">
+		<ignorebaselayer/>
+		<sublayer path="imx"/>
+	</project>
 
 	<!-- Manifest repo self-reference for tooling; not a layer -->
 	<project name="yocto" path="sources/edgefirst-yocto" remote="edgefirst" revision="edgefirst-phytec-imx95-PD26.1.y">
