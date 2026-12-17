@@ -244,7 +244,7 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 |---|---|---|
 | EdgeFirst Yocto for NXP | NXP i.MX EVK/FRDM | `edgefirst-imx-*` |
 | EdgeFirst Yocto for PHYTEC | PHYTEC phyBOARD/phyFLEX/phyCORE | `edgefirst-phytec-*` |
-| EdgeFirst Yocto for Ezurio | Ezurio Nitrogen SMARC | `edgefirst-ezurio-*` |
+| EdgeFirst Yocto for Ezurio | Ezurio Nitrogen SMARC, Ezurio Tungsten700 SMARC | `edgefirst-ezurio-*` |
 | Torizon with EdgeFirst | Generic Toradex Verdin and Aquila boards | `torizon` |
 | Torizon for Maivin | Our internal Maivin platform | Torizon-family branch |
 | Torizon for ADIS | Customer-specific variant of Torizon for Maivin | Torizon-family branch |
@@ -265,6 +265,7 @@ Every release of every product is versioned `YYYY.MM.PATCH` (for example `2026.1
 | `edgefirst-phytec-imx95-PD26.1.y` | PHYTEC phyBOARD-Libra | PHYTEC PD26.1.y on NXP 6.18.20 (wrynose) | phyFLEX-i.MX 95 |
 | `edgefirst-phytec-imx8mp-PD26.1.y` | PHYTEC phyBOARD-Pollux/Libra | PHYTEC PD26.1.y on NXP 6.12.49 (walnascar) | phyCORE/phyFLEX-i.MX 8M Plus |
 | `edgefirst-ezurio-6.16.0.27` | Ezurio Nitrogen SMARC | Ezurio SUMMIT-REL-6.16.0.27 on NXP 6.12.49 (walnascar) | i.MX 8M Plus, i.MX 95 |
+| `edgefirst-ezurio-5.0.107.1` | Ezurio Tungsten700 SMARC | Ezurio SUMMIT-REL-5.0.107.1 on MediaTek 26.0 (scarthgap) | MediaTek Genio 700 |
 
 `main`'s README is the authoritative index; keep this table and that one in step.
 
