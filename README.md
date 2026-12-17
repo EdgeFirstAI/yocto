@@ -48,7 +48,7 @@ Au-Zone Technologies provides this release as open source in support of the [Edg
 | Update trust | Ezurio's signing, with customer keys in the secure variants | Trusts only the EdgeFirst root. An Ezurio image does not accept an EdgeFirst `.swu`, and an EdgeFirst image does not accept an Ezurio one. |
 | Secure boot | The `-secure` distributions add signed boot, OP-TEE and a read-only root without the overlay | Not used. The image is built on the `summitsom-wayland` distribution, so secure boot is not enabled. |
 | Build systems | Yocto or Buildroot | Yocto only |
-| Contents | A general-purpose Linux | The EdgeFirst edge AI runtime, with no GStreamer, Python or ONNX |
+| Contents | A general-purpose Linux | The EdgeFirst edge AI runtime, with no GStreamer, Python or ONNX, plus `bash` and `git` |
 | Kernel | Ezurio's kernel as released | Ezurio's kernel plus device tree changes that enable the GPU and NPU, the Neutron mailbox handshake backport that the 3.2.x firmware needs, and a VGEM render node on the i.MX 95 for headless GPU use |
 | Versioning | Ezurio's own releases, with security releases outside the normal cycle | `YYYY.MM.PATCH`, with the Ezurio BSP version shown beside it in `/etc/os-release` |
 | Support | Provided by Ezurio | None with the open source release. Commercial support is available from Au-Zone. |
@@ -118,9 +118,8 @@ ssh root@<board> fw_update -v https://repo.edgefirst.ai/ezurio/<machine>/<versio
 
 What an update keeps and what it resets:
 
-- `/perm` is kept.
-- `/rw`, where the running system stores changes to the root filesystem, is reset for the new slot. That includes root's home directory, so `~/.ssh/authorized_keys` and other files in `/root` are gone after an update, and so are edits to `/etc`.
-- The device has new SSH host keys, so SSH clients warn about a changed host key.
+- `/perm` is kept, and so are root's home directory `/root` and the SSH host key, which are stored there: `~/.ssh/authorized_keys` survives updates and SSH clients see the same host key. The first boot of a release that stores them in `/perm` starts `/root` from the home directory it boots with and creates a new host key, so clients warn once.
+- `/rw`, where the running system stores other changes to the root filesystem, is reset for the new slot, so edits to `/etc` are gone after an update.
 
 The previous release stays in the other slot. Ezurio's updater does not roll back automatically, and `fw_update -s a|b` selects the slot to write.
 
