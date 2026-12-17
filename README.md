@@ -36,7 +36,7 @@ Au-Zone Technologies provides this release as open source in support of the [Edg
 | Layout and updates | Read-only dm-verity root filesystem, A/B slots, a `/rw` overlay, SWUpdate with `fw_update` | The same |
 | NPU userspace | The NPU firmware and kernel driver, without MediaTek's NeuroPilot userspace | Adds NeuroPilot and TensorFlow Lite with the Neuron delegate |
 | Update trust | Ezurio's signing, with customer keys in the secure variants | Trusts only the EdgeFirst root. An EdgeFirst image does not accept an Ezurio `.swu`. |
-| Contents | A general-purpose Linux | The EdgeFirst edge AI runtime, with no GStreamer, Python or ONNX |
+| Contents | A general-purpose Linux | The EdgeFirst edge AI runtime, with no GStreamer, Python or ONNX, plus `bash` and `git` |
 | Wi-Fi | Ezurio's connectivity stack | The same, except that the MT320 SDIO firmware, which Ezurio's connectivity release 14.56.0.3 does not publish, is left out |
 | Ethernet MAC address | Read from the SoC e-fuse; a unit without one gets an address that systemd derives from the machine ID, which changes when the board is reinstalled | The e-fuse address where there is one; otherwise, for the SoC Ethernet port, a stable, locally administered address derived from the eMMC, which survives updates and reinstalls |
 | Ethernet after a reboot | The PHY answers at a different MDIO address after a warm reset, so the port stays down until the board is power-cycled | The kernel finds the PHY at either address, so the port comes back after a reboot and after an update |
@@ -88,9 +88,8 @@ ssh root@<board> fw_update -v https://repo.edgefirst.ai/ezurio/mt8390-tungsten-s
 
 What an update keeps and what it resets:
 
-- `/perm` is kept, and so is root's home directory `/root`, which is stored there; `~/.ssh/authorized_keys` survives updates.
+- `/perm` is kept, and so are root's home directory `/root` and the SSH host key, which are stored there: `~/.ssh/authorized_keys` survives updates and SSH clients see the same host key. The first boot of a release that stores the host key in `/perm` creates a new one, so clients warn once.
 - `/rw`, where the running system stores other changes to the root filesystem, is reset for the new slot, so edits to `/etc` are gone after an update.
-- The device has new SSH host keys, so SSH clients warn about a changed host key.
 
 The previous release stays in the other slot. An EdgeFirst release only accepts `.swu` packages signed by the EdgeFirst chain, so an unsigned development build is installed on a board running a release from the rescue system. A development image does not check signatures.
 

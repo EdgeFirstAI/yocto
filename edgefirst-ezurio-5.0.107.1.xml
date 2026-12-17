@@ -97,7 +97,7 @@
   <project path="sources/meta-edgefirst-ezurio"
            name="meta-edgefirst-ezurio"
            remote="edgefirst"
-           revision="375889bcefe8d879f4c4e5ab99f6c0d85973959c"
+           revision="4107e281d4797fefa4973c88805f30e75e9edcea"
            upstream="main"/>
 
   <!-- Manifest repo self-reference for tooling; not a layer -->
